@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Productos | ProPat{% endblock %}
+
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/productos.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="pp-page-header">
+  <div>
+    <p class="pp-subtitle">Gestión</p>
+    <h1>Productos 🐥</h1>
+    <p>Catálogo completo de artículos ProPat.</p>
+  </div>
+  <button class="btn-pp btn-pp-yellow" id="btnNuevoProducto">+ Nuevo producto</button>
+</div>
+
+<div id="productoPageAlert" class="pp-alert"></div>
+
+<div class="pp-card pp-table-card">
+  <div class="pp-table-card-header">
+    <span class="pp-table-card-title">Catálogo</span>
+    <button class="btn-pp btn-pp-ghost btn-pp-sm" id="reloadProducts">↻ Actualizar</button>
+  </div>
+  <div class="table-scroll">
+    <table class="pp-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Producto</th>
+          <th>Código</th>
+          <th>Precio base</th>
+          <th>IVA</th>
+          <th>Precio final</th>
+          <th>Stock</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="productsTable">
+        <tr><td colspan="9" class="table-empty">Cargando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal producto -->
+<div id="modalProducto" class="pp-modal-overlay" onclick="ppModalBackdrop(event,'modalProducto')">
+  <div class="pp-card pp-modal-box">
+    <div class="pp-modal-header">
+      <h2 class="pp-modal-title" id="modalProductoTitle">Nuevo producto</h2>
+      <button class="pp-modal-close" onclick="ppModalClose('modalProducto')">✕</button>
+    </div>
+
+    <div id="productoAlert" class="pp-alert"></div>
+
+    <form id="productForm">
+      <input type="hidden" id="fldProductoId">
+
+      <div class="pp-form-grid">
+        <div class="pp-field col-full">
+          <label class="pp-label">Nombre *</label>
+          <input class="pp-input" name="nombre" placeholder="Nombre del producto" required>
+        </div>
+        <div class="pp-field col-full">
+          <label class="pp-label">Descripción</label>
+          <input class="pp-input" name="descripcion" placeholder="Descripción breve">
+        </div>
+        <div class="pp-field col-full">
+          <label class="pp-label">URL de fotografía</label>
+          <input class="pp-input" name="fotografia_url" placeholder="https://...">
+        </div>
+        <div class="pp-field">
+          <label class="pp-label">Color / estilo</label>
+          <input class="pp-input" name="color_estilo" placeholder="Amarillo clásico">
+        </div>
+        <div class="pp-field">
+          <label class="pp-label">Código de barras</label>
+          <input class="pp-input" name="codigo_barras" placeholder="0000000000000">
+        </div>
+        <div class="pp-field">
+          <label class="pp-label">Precio base *</label>
+          <input class="pp-input" name="precio_base" type="number" step="0.01" min="0.01" placeholder="0.00" required>
+        </div>
+        <div class="pp-field">
+          <label class="pp-label">IVA %</label>
+          <input class="pp-input" name="iva_porcentaje" type="number" step="0.01" min="0" value="13">
+        </div>
+        <div class="pp-field">
+          <label class="pp-label">Stock *</label>
+          <input class="pp-input" name="stock" type="number" min="0" placeholder="0" required>
+        </div>
+        <div class="pp-field activo-check">
+          <input type="checkbox" name="activo" id="chkActivo" checked>
+          <label for="chkActivo">Activo</label>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-pp btn-pp-ghost" onclick="ppModalClose('modalProducto')">Cancelar</button>
+        <button type="submit" class="btn-pp btn-pp-primary" id="productoSubmitBtn">Guardar producto</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/productos.js') }}"></script>
+{% endblock %}

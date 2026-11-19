@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Registro | ProPat{% endblock %}
+
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/registro.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="registro-wrapper">
+  <div class="registro-header pp-page-header">
+    <div>
+      <p class="pp-subtitle">Nueva cuenta</p>
+      <h1>Registro de cliente</h1>
+      <p>¿Ya tienes cuenta? <a class="registro-link" href="/login">Ingresa aquí</a></p>
+    </div>
+  </div>
+
+  <div class="pp-card">
+    <div id="registerAlert" class="pp-alert"></div>
+
+    <form id="registerForm">
+
+      <p class="section-label">Datos personales</p>
+      <div class="pp-form-grid">
+        <div class="pp-field">
+          <label class="pp-label">Cédula *</label>
+          <input class="pp-input" name="cedula_persona" placeholder="Ej: 1-0000-0000" required>
+        </div>
+        <div class="pp-field">
+          <label class="pp-label">Teléfono</label>
+          <input class="pp-input" name="telefono" placeholder="Ej: 8888-8888">
+        </div>
+        <div class="pp-field">
+          <label class="pp-label">Nombre *</label>
+          <input class="pp-input" name="nombre" placeholder="Tu nombre" required>
+        </div>
+        <div class="pp-field">
+          <label class="pp-label">Apellido *</label>
+          <input class="pp-input" name="apellido" placeholder="Tu apellido" required>
+        </div>
+        <div class="pp-field col-full">
+          <label class="pp-label">Correo electrónico *</label>
+          <input class="pp-input" name="email" type="email" placeholder="correo@ejemplo.com" required>
+        </div>
+        <div class="pp-field col-full">
+          <label class="pp-label">Dirección</label>
+          <input class="pp-input" name="direccion" placeholder="Dirección exacta">
+        </div>
+      </div>
+
+      <hr class="pp-divider">
+      <p class="section-label">Ubicación <span class="section-optional">(opcional)</span></p>
+      <div class="pp-form-grid grid-3">
+        <div class="pp-field">
+          <label class="pp-label">Provincia</label>
+          <select class="pp-input" id="regProvincia"><option value="">— Provincia —</option></select>
+        </div>
+        <div class="pp-field">
+          <label class="pp-label">Cantón</label>
+          <select class="pp-input" id="regCanton" disabled><option value="">— Cantón —</option></select>
+        </div>
+        <div class="pp-field">
+          <label class="pp-label">Distrito</label>
+          <select class="pp-input" id="regDistrito" name="id_distrito" disabled><option value="">— Distrito —</option></select>
+        </div>
+      </div>
+
+      <hr class="pp-divider">
+      <p class="section-label">Datos de acceso</p>
+      <div class="pp-form-grid">
+        <div class="pp-field">
+          <label class="pp-label">Nombre de usuario *</label>
+          <input class="pp-input" name="username" placeholder="usuario123" required>
+        </div>
+        <div class="pp-field">
+          <label class="pp-label">Contraseña *</label>
+          <input class="pp-input" type="password" name="password" placeholder="••••••••" required>
+        </div>
+      </div>
+
+      <button class="btn-pp btn-pp-primary registro-submit" type="submit">
+        Crear mi cuenta →
+      </button>
+
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/registro.js') }}"></script>
+{% endblock %}

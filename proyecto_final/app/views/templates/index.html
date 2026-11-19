@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Inicio | ProPat S.A.{% endblock %}
+
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="hero-grid">
+  <div class="pp-card hero-card">
+    <p class="hero-tag">◆ Sistema de Ventas — Caso 5</p>
+    <h1 class="hero-title">El patito<br>de hule<br><span>perfecto.</span></h1>
+    <p class="hero-desc">
+      Bienvenido al sistema de gestión de ventas de <strong>ProPat S.A.</strong>
+      Administra productos, clientes, pedidos y pagos desde un solo lugar.
+    </p>
+    <div class="hero-actions">
+      <a class="btn-pp btn-pp-yellow" href="/login">→ Entrar al sistema</a>
+      <a class="btn-pp btn-pp-ghost hero-ghost" href="/registro">Crear cuenta</a>
+      <a class="btn-pp btn-pp-ghost hero-ghost" href="/productos">Ver catálogo</a>
+    </div>
+  </div>
+
+  <div class="sidebar-cards">
+    <div class="pp-card sidebar-mission">
+      <p class="sidebar-label">Misión</p>
+      <p class="sidebar-text">Ser un proveedor de confianza, brindando productos de calidad a cada cliente.</p>
+    </div>
+    <div class="pp-card">
+      <p class="sidebar-label">Visión</p>
+      <p class="sidebar-text">Ser la empresa distribuidora líder de patitos de hule en la región.</p>
+      <hr class="pp-divider" style="margin: 12px 0;">
+      <p class="sidebar-label">Contacto</p>
+      <p class="sidebar-text">📧 ventas@propat.com<br>📞 +506 2528-4900</p>
+    </div>
+  </div>
+</div>
+
+<div class="access-grid">
+  <a href="/productos" class="access-link">
+    <div class="pp-card access-card">
+      <span class="access-icon">🐥</span>
+      <div class="access-title">Catálogo</div>
+      <div class="access-desc">Explora todos los productos disponibles</div>
+    </div>
+  </a>
+  <a href="/consulta-pedido" class="access-link">
+    <div class="pp-card access-card">
+      <span class="access-icon">📦</span>
+      <div class="access-title">Consultar pedido</div>
+      <div class="access-desc">Revisa el estado de tu orden</div>
+    </div>
+  </a>
+  <a href="/registro" class="access-link">
+    <div class="pp-card access-card">
+      <span class="access-icon">✨</span>
+      <div class="access-title">Registro</div>
+      <div class="access-desc">Crea tu cuenta de cliente</div>
+    </div>
+  </a>
+</div>
+
+{% endblock %}

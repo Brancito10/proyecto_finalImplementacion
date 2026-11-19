@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Órdenes | ProPat{% endblock %}
+
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/ordenes.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="pp-page-header">
+  <div>
+    <p class="pp-subtitle">Gestión</p>
+    <h1>Órdenes 📦</h1>
+    <p>Crear, revisar y procesar pedidos.</p>
+  </div>
+  <button class="btn-pp btn-pp-yellow" id="btnToggleForm">+ Nueva orden</button>
+</div>
+
+<!-- Formulario nueva orden (colapsable) -->
+<div id="orderFormBox" class="pp-card order-form-box">
+  <div class="pp-card-title">Nueva orden</div>
+  <div class="pp-card-subtitle">Selecciona cliente, producto y cantidad.</div>
+
+  <div id="orderAlert" class="pp-alert"></div>
+
+  <form id="orderForm">
+    <div class="order-form-grid">
+      <div class="pp-field">
+        <label class="pp-label">Cliente *</label>
+        <select class="pp-input" id="orderClientSelect"></select>
+      </div>
+      <div class="pp-field">
+        <label class="pp-label">Producto *</label>
+        <select class="pp-input" id="orderProductSelect"></select>
+      </div>
+      <div class="pp-field">
+        <label class="pp-label">Cantidad</label>
+        <input class="pp-input" type="number" name="cantidad" value="1" min="1">
+      </div>
+    </div>
+    <div class="order-form-actions">
+      <button type="button" class="btn-pp btn-pp-ghost" id="btnCancelForm">Cancelar</button>
+      <button type="submit" class="btn-pp btn-pp-primary">Crear orden →</button>
+    </div>
+  </form>
+</div>
+
+<!-- Tabla de órdenes -->
+<div id="ordenePageAlert" class="pp-alert"></div>
+
+<div class="pp-card pp-table-card" style="margin-bottom:20px;">
+  <div class="pp-table-card-header">
+    <span class="pp-table-card-title">Listado de órdenes</span>
+    <button class="btn-pp btn-pp-ghost btn-pp-sm" id="reloadOrders">↻ Actualizar</button>
+  </div>
+  <div class="table-scroll">
+    <table class="pp-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Cliente</th>
+          <th>Usuario</th>
+          <th>Fecha</th>
+          <th>Estado</th>
+          <th>Total</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+      <tbody id="ordersTable">
+        <tr><td colspan="7" class="table-empty">Cargando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Sección pagos -->
+<div class="payments-grid">
+
+  <!-- Panel de control PayPal -->
+  <div class="pp-card">
+    <div class="pp-card-title">Pago PayPal Sandbox</div>
+    <div class="pp-card-subtitle">Gestiona el pago de una orden específica.</div>
+
+    <div id="paymentAlert" class="pp-alert"></div>
+
+    <div class="pp-field" style="margin-bottom:14px;">
+      <label class="pp-label">ID de orden</label>
+      <input class="pp-input" type="number" id="payOrderId" placeholder="Ej: 1">
+    </div>
+
+    <div class="paypal-buttons">
+      <button class="btn-pp btn-pp-primary" id="btnCreatePaypal">Crear orden PayPal</button>
+      <button class="btn-pp btn-pp-ghost"   id="btnLoadPayments">Ver pagos de esta orden</button>
+    </div>
+
+    <div id="approveBox" class="approve-box">
+      <a id="approveLink" class="btn-pp btn-pp-yellow approve-link"
+         href="#" target="_blank" rel="noopener noreferrer">
+        ↗ Aprobar en PayPal Sandbox
+      </a>
+    </div>
+
+    <hr class="pp-divider">
+
+    <div class="pp-field" style="margin-bottom:14px;">
+      <label class="pp-label">ID de pago</label>
+      <input class="pp-input" type="number" id="payPaymentId" placeholder="Ej: 1">
+    </div>
+    <button class="btn-pp btn-pp-primary paypal-capture" id="btnCapture">
+      Capturar pago
+    </button>
+
+    <div class="paypal-flow-box">
+      <p class="paypal-flow-title">Flujo PayPal</p>
+      <ol class="paypal-flow-list">
+        <li>Crear orden PayPal</li>
+        <li>Abrir enlace de aprobación</li>
+        <li>Aprobar el pago en sandbox</li>
+        <li>Capturar el pago</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- Tabla de pagos -->
+  <div class="pp-card pp-table-card payments-table-card">
+    <div class="pp-table-card-header">
+      <span class="pp-table-card-title">Pagos de la orden</span>
+      <span class="pp-badge pp-badge-yellow">Sandbox</span>
+    </div>
+    <div class="table-scroll">
+      <table class="pp-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Referencia</th>
+            <th>Estado</th>
+            <th>Monto</th>
+          </tr>
+        </thead>
+        <tbody id="paymentsTable">
+          <tr><td colspan="4" class="table-empty">Sin pagos cargados</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/ordenes.js') }}"></script>
+{% endblock %}
