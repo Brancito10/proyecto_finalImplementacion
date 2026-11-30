@@ -9,6 +9,7 @@ from flask import Flask
 from app.config import Config
 from app.database import db
 from app.db_bootstrap import bootstrap_database
+from app.monitoring import init_monitoring
 from app.routes.api_v1 import api_v1_bp
 from app.routes.frontend import frontend_bp
 
@@ -32,6 +33,7 @@ def create_app() -> Flask:
         )
 
     db.init_app(app)
+    init_monitoring(app)
     app.register_blueprint(api_v1_bp)
     app.register_blueprint(frontend_bp)
 

@@ -29,6 +29,7 @@ from app.models.catalog import Canton, Distrito, Provincia, Role
 from app.models.user import Persona, User
 from app.routes.api_v1 import api_v1_bp
 from app.routes.frontend import frontend_bp
+from app.monitoring import init_monitoring
 
 
 @pytest.fixture()
@@ -44,6 +45,7 @@ def app(tmp_path: Path):
     )
 
     db.init_app(app)
+    init_monitoring(app)
     app.register_blueprint(api_v1_bp)
     # Los pagos PayPal construyen return_url/cancel_url con rutas del frontend.
     app.register_blueprint(frontend_bp)
