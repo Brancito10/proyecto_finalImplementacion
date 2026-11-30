@@ -1,4 +1,5 @@
 from app.models.order import Payment
+from app.controllers.payment_controller import PaymentController
 
 
 def _login_admin(client):
@@ -111,7 +112,7 @@ def test_full_backend_flow_with_paypal_stub(client, monkeypatch):
     assert update_response.status_code == 200
     assert update_response.get_json()["estado"] == "Listo para envio o recoleccion"
 
-    def fake_create_paypal_order(order, amount, currency):
+    def fake_create_paypal_order(order, amount, currency, **kwargs):
         payment = Payment(
             id_orden=order.id_orden,
             proveedor="paypal",
@@ -316,7 +317,7 @@ def test_client_cannot_access_another_clients_order_or_payments(client, monkeypa
     assert order_response.status_code == 201
     order_id = order_response.get_json()["id_orden"]
 
-    def fake_create_paypal_order(order, amount, currency):
+    def fake_create_paypal_order(order, amount, currency, **kwargs):
         from app.database import db
         from app.models.order import Payment
 
@@ -482,7 +483,7 @@ def test_create_paypal_order_rejects_duplicate_pending_payment(client, monkeypat
     assert order_response.status_code == 201
     order_id = order_response.get_json()["id_orden"]
 
-    def fake_create_paypal_order(order, amount, currency):
+    def fake_create_paypal_order(order, amount, currency, **kwargs):
         from app.controllers.payment_controller import PaymentController
         from app.database import db
         from app.models.order import Payment
@@ -593,6 +594,8 @@ def test_capture_paypal_payment_by_reference(client, monkeypatch):
         payment.estado = "Aprobado"
         db.session.add(payment)
         db.session.commit()
+        # El controlador real avanza la orden tras un pago aprobado.
+        PaymentController._sync_order_after_payment(payment)
         return {
             "payment": payment.to_dict(),
             "paypal_capture": {

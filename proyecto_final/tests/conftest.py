@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 
@@ -9,10 +10,25 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+# app.config exige estas variables al importarse. Las pruebas usan SQLite,
+# asi que se definen valores ficticios para poder correr sin SQL Server
+# (por ejemplo en GitHub Actions). setdefault respeta valores reales si existen.
+for _name, _value in {
+    "SECRET_KEY": "test-secret-key",
+    "MSSQL_HOST": "localhost",
+    "MSSQL_PORT": "1433",
+    "MSSQL_DB": "test",
+    "MSSQL_USER": "test",
+    "MSSQL_PASSWORD": "test",
+    "MSSQL_DRIVER": "ODBC Driver 18 for SQL Server",
+}.items():
+    os.environ.setdefault(_name, _value)
+
 from app.database import db
 from app.models.catalog import Canton, Distrito, Provincia, Role
 from app.models.user import Persona, User
 from app.routes.api_v1 import api_v1_bp
+from app.routes.frontend import frontend_bp
 
 
 @pytest.fixture()
@@ -29,6 +45,8 @@ def app(tmp_path: Path):
 
     db.init_app(app)
     app.register_blueprint(api_v1_bp)
+    # Los pagos PayPal construyen return_url/cancel_url con rutas del frontend.
+    app.register_blueprint(frontend_bp)
 
     with app.app_context():
         db.create_all()

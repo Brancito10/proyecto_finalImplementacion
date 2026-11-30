@@ -1,0 +1,42 @@
+# Ejecuta las pruebas automaticas del backend en cada push y pull request.
+# Las pruebas usan SQLite temporal, por lo que no necesitan SQL Server ni
+# credenciales reales.
+name: Pruebas
+
+on:
+  push:
+    branches: [main, azure-connection]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: proyecto_final
+
+    steps:
+      - name: Descargar el codigo
+        uses: actions/checkout@v4
+
+      - name: Instalar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: proyecto_final/requirements.txt
+
+      - name: Instalar driver ODBC (requerido por pyodbc)
+        run: sudo apt-get update && sudo apt-get install -y unixodbc
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest
+
+      - name: Verificar sintaxis
+        run: python -m compileall -q app tests
+
+      - name: Ejecutar pruebas
+        run: python -m pytest -v
