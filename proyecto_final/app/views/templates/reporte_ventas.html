@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Reporte de ventas | ProPat{% endblock %}
+
+{% block content %}
+<div class="pp-page-header">
+  <div>
+    <p class="pp-subtitle">Reportes</p>
+    <h1>Ventas por período 📊</h1>
+    <p>Consulta las ventas agrupadas por cliente entre dos fechas.</p>
+  </div>
+</div>
+
+<section class="pp-card mb-4" aria-labelledby="salesFiltersTitle">
+  <h2 class="pp-card-title" id="salesFiltersTitle">Filtrar por fecha</h2>
+  <form id="salesReportForm" class="row g-3 align-items-end">
+    <div class="col-12 col-md-4">
+      <label class="form-label pp-label" for="salesStartDate">Fecha de inicio</label>
+      <input class="form-control pp-input" id="salesStartDate" name="inicio" type="date" required>
+    </div>
+    <div class="col-12 col-md-4">
+      <label class="form-label pp-label" for="salesEndDate">Fecha de fin</label>
+      <input class="form-control pp-input" id="salesEndDate" name="fin" type="date" required>
+    </div>
+    <div class="col-12 col-md-4">
+      <button class="btn-pp btn-pp-primary" id="salesReportSubmit" type="submit">
+        Consultar ventas
+      </button>
+    </div>
+  </form>
+</section>
+
+<div id="salesReportAlert" class="alert d-none" role="alert" aria-live="assertive"></div>
+
+<section class="pp-card pp-table-card" aria-labelledby="salesResultsTitle">
+  <div class="pp-table-card-header">
+    <h2 class="pp-table-card-title mb-0" id="salesResultsTitle">Resultados</h2>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle pp-table mb-0">
+      <thead>
+        <tr>
+          <th scope="col">ID cliente</th>
+          <th scope="col">Cliente</th>
+          <th scope="col" class="text-end">Órdenes</th>
+          <th scope="col" class="text-end">Total vendido</th>
+        </tr>
+      </thead>
+      <tbody id="salesReportRows" aria-live="polite">
+        <tr><td colspan="4" class="text-center text-muted">Cargando...</td></tr>
+      </tbody>
+      <tfoot>
+        <tr class="table-light fw-semibold">
+          <th scope="row" colspan="2">Total del período</th>
+          <td id="salesTotalOrders" class="text-end">—</td>
+          <td id="salesTotalAmount" class="text-end">—</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/reportes.js') }}"></script>
+{% endblock %}

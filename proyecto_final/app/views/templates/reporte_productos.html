@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Productos e inventario | ProPat{% endblock %}
+
+{% block content %}
+<div class="pp-page-header">
+  <div>
+    <p class="pp-subtitle">Reportes</p>
+    <h1>Productos e inventario 📦</h1>
+    <p>Consulta las unidades vendidas, ingresos y existencias de productos.</p>
+  </div>
+</div>
+
+<section class="pp-card mb-4" aria-labelledby="productsFiltersTitle">
+  <h2 class="pp-card-title" id="productsFiltersTitle">Filtrar resultados</h2>
+  <form id="productsReportForm" class="row g-3 align-items-end">
+    <div class="col-12 col-md-6">
+      <label class="form-label pp-label" for="productsLimit">Cantidad de productos</label>
+      <input class="form-control pp-input" id="productsLimit" name="limite"
+             type="number" min="1" step="1" value="10" required>
+    </div>
+    <div class="col-12 col-md-6">
+      <button class="btn-pp btn-pp-primary" id="productsReportSubmit" type="submit">
+        Consultar productos
+      </button>
+    </div>
+  </form>
+</section>
+
+<div id="productsReportAlert" class="alert d-none" role="alert" aria-live="assertive"></div>
+
+<section class="pp-card pp-table-card" aria-labelledby="productsResultsTitle">
+  <div class="pp-table-card-header">
+    <h2 class="pp-table-card-title mb-0" id="productsResultsTitle">Resultados</h2>
+    <span class="badge text-bg-warning">Stock bajo: 5 o menos</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle pp-table mb-0">
+      <thead>
+        <tr>
+          <th scope="col">ID</th>
+          <th scope="col">Producto</th>
+          <th scope="col" class="text-end">Stock</th>
+          <th scope="col" class="text-end">Unidades vendidas</th>
+          <th scope="col" class="text-end">Ingreso</th>
+        </tr>
+      </thead>
+      <tbody id="productsReportRows" aria-live="polite">
+        <tr><td colspan="5" class="text-center text-muted">Cargando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/reportes.js') }}"></script>
+{% endblock %}
