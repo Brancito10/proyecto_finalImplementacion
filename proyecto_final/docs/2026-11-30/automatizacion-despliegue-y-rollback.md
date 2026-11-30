@@ -28,6 +28,9 @@ Archivo: `app/monitoring.py`
 | `GET /health` | Confirma que la app responde y muestra la version publicada |
 | `GET /health/db` | Confirma que la base de datos responde y cuanto tarda (503 si no responde) |
 
+- **Pagina `/estado`** (enlace "Estado del sistema" al pie de todas las paginas): muestra en un solo lugar
+  si la app y la base de datos responden, la version publicada, las ultimas ejecuciones de GitHub Actions
+  y las versiones. Las ultimas peticiones y errores solo los ve el personal (Administrador o Empleado).
 - Los logs se ven en Render: servicio > **Logs**. Para encontrar un error que reporto un usuario, buscar su `request_id`.
 - El nivel de detalle se controla con la variable `LOG_LEVEL` (`INFO` por defecto, `DEBUG` para mas detalle).
 - Recomendado en Render: Settings > **Health Check Path** = `/health`. Asi Render no pone en linea una version que no arranca.

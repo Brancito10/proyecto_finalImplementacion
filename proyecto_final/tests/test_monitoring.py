@@ -77,3 +77,66 @@ def test_ruta_inexistente_sigue_devolviendo_404(client):
     response = client.get("/no-existe")
 
     assert response.status_code == 404
+
+
+def _login_admin(client):
+    response = client.post(
+        "/api/v1/auth/verificar",
+        json={"username": "admin", "password": "admin123"},
+    )
+    assert response.status_code == 200
+
+
+def test_pagina_estado_se_muestra(client):
+    response = client.get("/estado")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "Estado del sistema" in html
+    assert 'data-github-repo="Brancito10/proyecto_finalImplementacion"' in html
+
+
+def test_detalle_publico_no_muestra_registros(client):
+    client.get("/api/v1/menu/principal")
+
+    response = client.get("/health/detalle")
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["status"] == "ok"
+    assert body["base_de_datos"]["status"] == "ok"
+    assert body["es_personal"] is False
+    assert body["peticiones_recientes"] is None
+    assert body["errores_recientes"] is None
+    assert body["estadisticas"]["peticiones"] >= 1
+
+
+def test_detalle_muestra_registros_al_personal(app, client):
+    @app.get("/prueba-error-estado")
+    def ruta_con_error():
+        raise ValueError("fallo para el panel")
+
+    _login_admin(client)
+    client.get("/prueba-error-estado")
+
+    body = client.get("/health/detalle").get_json()
+
+    assert body["es_personal"] is True
+    assert any(r["ruta"] == "/prueba-error-estado" and r["codigo"] == 500
+               for r in body["peticiones_recientes"])
+    assert any(e["ruta"] == "/prueba-error-estado" and e["tipo"] == "ValueError"
+               for e in body["errores_recientes"])
+
+
+def test_detalle_marca_degradado_si_la_base_falla(client, monkeypatch):
+    from app.database import db
+
+    def failing_execute(*args, **kwargs):
+        raise RuntimeError("base de datos caida")
+
+    monkeypatch.setattr(db.session, "execute", failing_execute)
+
+    body = client.get("/health/detalle").get_json()
+
+    assert body["status"] == "degradado"
+    assert body["base_de_datos"]["status"] == "error"

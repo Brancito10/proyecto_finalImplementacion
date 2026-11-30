@@ -1,5 +1,7 @@
 """Rutas HTML del frontend renderizado por Flask."""
 
+import os
+
 from flask import Blueprint, redirect, render_template, session, url_for
 
 
@@ -100,3 +102,11 @@ def personas_page():
     if session.get("user") is None:
         return redirect(url_for("frontend.login_page"))
     return render_template("personas.html")
+
+
+@frontend_bp.get("/estado")
+def status_page():
+    """Muestra el estado del sistema: app, base de datos, pruebas y versiones."""
+
+    github_repo = os.getenv("GITHUB_REPO", "Brancito10/proyecto_finalImplementacion")
+    return render_template("estado.html", github_repo=github_repo)

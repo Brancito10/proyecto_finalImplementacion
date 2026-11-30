@@ -1,0 +1,135 @@
+/* ============================================================
+   ProPat — estado.css
+   Página de estado del sistema
+   ============================================================ */
+
+.estado-wrapper { padding: 32px 0 48px; }
+
+.estado-header { align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.estado-header h1 { margin-bottom: 4px; }
+
+.estado-refresh { display: flex; align-items: center; gap: 12px; font-size: 0.85rem; }
+
+/* ── Banner general ─────────────────────────────────────── */
+.estado-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  margin-bottom: 24px;
+  border: 1.5px solid transparent;
+}
+.estado-dot {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.estado-banner-ok       { background: #D4EDDA; color: #1A6B35; border-color: #A9D8B6; }
+.estado-banner-error    { background: #FADBD8; color: #922B21; border-color: #F1A9A0; }
+.estado-banner-warning  { background: var(--yolk-light); color: #7A6000; border-color: var(--yolk); }
+.estado-banner-cargando { background: #F0EDE8; color: #5A5A5A; border-color: var(--border); }
+.estado-banner-ok .estado-dot { animation: estado-pulse 2s infinite; }
+
+@keyframes estado-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(42,122,75,.45); }
+  50%      { box-shadow: 0 0 0 6px rgba(42,122,75,0); }
+}
+
+/* ── Indicadores ────────────────────────────────────────── */
+.estado-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.estado-tile { padding: 20px; }
+.estado-tile-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+.estado-tile-value {
+  font-size: 1.6rem;
+  font-weight: 600;
+  margin: 6px 0 2px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.estado-tile-sub { font-size: 0.8rem; color: var(--ink-muted); }
+.estado-ok    { color: var(--success); }
+.estado-error { color: var(--danger); }
+.estado-warn  { color: var(--warning); }
+
+/* ── Columnas GitHub ────────────────────────────────────── */
+.estado-columns {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.estado-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.estado-link { font-size: 0.85rem; color: var(--ink-soft); white-space: nowrap; }
+.estado-link:hover { color: var(--ink); }
+
+.estado-list { list-style: none; padding: 0; margin: 12px 0 0; }
+.estado-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+.estado-list li:last-child { border-bottom: none; }
+.estado-list a { color: var(--ink); text-decoration: none; flex: 1; min-width: 0; }
+.estado-list a:hover { text-decoration: underline; }
+.estado-list .estado-item-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.estado-list .estado-item-meta { display: block; font-size: 0.75rem; color: var(--ink-muted); }
+.estado-icon { width: 22px; text-align: center; flex-shrink: 0; }
+
+/* ── Logs ───────────────────────────────────────────────── */
+.estado-locked {
+  padding: 20px;
+  background: var(--cream);
+  border: 1.5px dashed var(--border-dark);
+  border-radius: var(--radius-md);
+  color: var(--ink-soft);
+  margin-top: 12px;
+}
+.estado-subtitle {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 20px 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.estado-table-wrap { overflow-x: auto; }
+.estado-table { font-size: 0.82rem; width: 100%; }
+.estado-table td { vertical-align: top; }
+.estado-table .text-mono { font-size: 0.78rem; }
+.estado-note { font-size: 0.78rem; margin-top: 12px; }
+
+/* ── Responsive ─────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .estado-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .estado-columns { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .estado-grid { grid-template-columns: 1fr; }
+}

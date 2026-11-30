@@ -36,7 +36,11 @@ from app.monitoring import init_monitoring
 def app(tmp_path: Path):
     db_path = tmp_path / "test_proyecto_final.db"
 
-    app = Flask(__name__)
+    app = Flask(
+        __name__,
+        template_folder=str(PROJECT_ROOT / "app" / "views" / "templates"),
+        static_folder=str(PROJECT_ROOT / "app" / "static"),
+    )
     app.config.update(
         TESTING=True,
         SECRET_KEY="test-secret-key",

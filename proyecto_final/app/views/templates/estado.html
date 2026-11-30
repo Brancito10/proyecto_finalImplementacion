@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Estado del sistema | ProPat{% endblock %}
+
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estado.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="estado-wrapper" id="estado" data-github-repo="{{ github_repo }}">
+
+  <div class="pp-page-header estado-header">
+    <div>
+      <h1>Estado del sistema</h1>
+      <p class="text-muted-pp">Monitoreo de la aplicación, la base de datos, las pruebas automáticas y las versiones.</p>
+    </div>
+    <div class="estado-refresh">
+      <span id="estadoActualizado" class="text-muted-pp">Cargando…</span>
+      <button id="estadoRecargar" class="btn-pp btn-pp-ghost btn-pp-sm" type="button">Actualizar</button>
+    </div>
+  </div>
+
+  <div id="estadoBanner" class="estado-banner estado-banner-cargando">
+    <span class="estado-dot"></span>
+    <span id="estadoBannerTexto">Consultando el estado…</span>
+  </div>
+
+  <!-- Indicadores principales -->
+  <div class="estado-grid">
+    <div class="pp-card estado-tile">
+      <div class="estado-tile-label">Aplicación</div>
+      <div class="estado-tile-value" id="tileApp">—</div>
+      <div class="estado-tile-sub" id="tileAppSub"></div>
+    </div>
+    <div class="pp-card estado-tile">
+      <div class="estado-tile-label">Base de datos</div>
+      <div class="estado-tile-value" id="tileDb">—</div>
+      <div class="estado-tile-sub" id="tileDbSub"></div>
+    </div>
+    <div class="pp-card estado-tile">
+      <div class="estado-tile-label">Versión publicada</div>
+      <div class="estado-tile-value text-mono" id="tileVersion">—</div>
+      <div class="estado-tile-sub" id="tileVersionSub"></div>
+    </div>
+    <div class="pp-card estado-tile">
+      <div class="estado-tile-label">Peticiones atendidas</div>
+      <div class="estado-tile-value" id="tilePeticiones">—</div>
+      <div class="estado-tile-sub" id="tilePeticionesSub"></div>
+    </div>
+  </div>
+
+  <!-- GitHub -->
+  <div class="estado-columns">
+    <div class="pp-card">
+      <div class="estado-card-head">
+        <h2 class="pp-card-title">Pruebas y despliegues</h2>
+        <a id="linkActions" class="estado-link" target="_blank" rel="noopener">Ver en GitHub →</a>
+      </div>
+      <p class="pp-card-subtitle">Últimas ejecuciones de GitHub Actions.</p>
+      <ul class="estado-list" id="listaActions">
+        <li class="text-muted-pp">Cargando…</li>
+      </ul>
+    </div>
+
+    <div class="pp-card">
+      <div class="estado-card-head">
+        <h2 class="pp-card-title">Versiones</h2>
+        <a id="linkReleases" class="estado-link" target="_blank" rel="noopener">Ver en GitHub →</a>
+      </div>
+      <p class="pp-card-subtitle">Versiones publicadas (Releases).</p>
+      <ul class="estado-list" id="listaReleases">
+        <li class="text-muted-pp">Cargando…</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Logs (solo personal) -->
+  <div class="pp-card estado-logs">
+    <div class="estado-card-head">
+      <h2 class="pp-card-title">Registros recientes</h2>
+    </div>
+
+    <div id="logsBloqueados" class="estado-locked">
+      🔒 Los registros de peticiones y errores solo los ve el personal (Administrador o Empleado).
+      <a href="/login">Ingresar</a>
+    </div>
+
+    <div id="logsContenido" hidden>
+      <h3 class="estado-subtitle">Errores <span id="contadorErrores" class="pp-badge pp-badge-gray">0</span></h3>
+      <div class="estado-table-wrap">
+        <table class="pp-table estado-table">
+          <thead>
+            <tr><th>Fecha</th><th>Ruta</th><th>Error</th><th>Request ID</th></tr>
+          </thead>
+          <tbody id="tablaErrores"></tbody>
+        </table>
+      </div>
+
+      <h3 class="estado-subtitle">Últimas peticiones</h3>
+      <div class="estado-table-wrap">
+        <table class="pp-table estado-table">
+          <thead>
+            <tr><th>Fecha</th><th>Método</th><th>Ruta</th><th>Código</th><th>Tiempo</th></tr>
+          </thead>
+          <tbody id="tablaPeticiones"></tbody>
+        </table>
+      </div>
+      <p class="estado-note text-muted-pp">Los registros se guardan en memoria y se reinician cuando la aplicación se vuelve a publicar. El historial completo está en Render → Logs.</p>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/estado.js') }}"></script>
+{% endblock %}
