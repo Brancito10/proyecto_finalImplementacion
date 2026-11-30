@@ -21,6 +21,16 @@ jobs:
       - name: Descargar el codigo
         uses: actions/checkout@v4
 
+      - name: Revisar que no se suban credenciales
+        working-directory: .
+        run: |
+          archivos=$(git ls-files | grep -E '(^|/)\.env(\..+)?$' | grep -v '\.env\.example$' || true)
+          if [ -n "$archivos" ]; then
+            echo "::error::Se subieron archivos de credenciales: $archivos. Borrelos del repositorio y use .env.example."
+            exit 1
+          fi
+          echo "Sin archivos .env en el repositorio"
+
       - name: Instalar Python 3.11
         uses: actions/setup-python@v5
         with:

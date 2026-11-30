@@ -19,7 +19,15 @@ Configura las variables definidas en `.env.example`.
 - Los usuarios con rol Administrador o Empleado mantienen acceso operativo completo.
 
 
-paypal account sandbox
-https://sandbox.paypal.com
-sb-4nuk950066529@personal.example.com
-5F)#yN-*
+### Credenciales
+
+- Ninguna contrasena, llave o token se guarda en el repositorio.
+- Para trabajar en local: copiar `.env.example` como `.env` y completar los valores. El archivo `.env` esta en `.gitignore` y nunca se sube.
+- En Render las variables se configuran en el panel del servicio (Environment), no en archivos.
+- `docker-compose.yml` toma la contrasena de SQL Server local (`MSSQL_SA_PASSWORD`) desde `.env`.
+- Las cuentas de prueba (por ejemplo la cuenta Personal de PayPal Sandbox) se comparten por el canal privado del equipo, no en el repositorio.
+
+### Automatizacion y despliegue
+
+Ver `docs/2026-11-30/automatizacion-despliegue-y-rollback.md`: pruebas automaticas, monitoreo, versiones y rollback.
+
