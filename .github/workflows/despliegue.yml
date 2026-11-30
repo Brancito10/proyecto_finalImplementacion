@@ -1,0 +1,45 @@
+# Verifica que la aplicacion publicada en Render responda correctamente.
+# Corre sola cada 6 horas, se puede lanzar a mano desde la pestana Actions
+# y la reutilizan los flujos de version y rollback.
+name: Verificar despliegue
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Commit que deberia estar publicado (opcional)"
+        required: false
+        default: ""
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: false
+        default: ""
+
+env:
+  # Se puede cambiar en Settings > Secrets and variables > Actions > Variables.
+  APP_URL: ${{ vars.APP_URL || 'https://proyecto-finalimplementacion.onrender.com' }}
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el codigo
+        uses: actions/checkout@v4
+
+      - name: Instalar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prueba de humo contra ${{ env.APP_URL }}
+        working-directory: proyecto_final
+        run: |
+          if [ -n "${{ inputs.version }}" ]; then
+            python scripts/smoke_test.py "$APP_URL" --require-health --expect-version "${{ inputs.version }}"
+          else
+            python scripts/smoke_test.py "$APP_URL"
+          fi

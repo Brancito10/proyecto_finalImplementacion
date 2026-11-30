@@ -1,0 +1,80 @@
+# Rollback: vuelve a publicar en Render una version anterior (etiqueta vX.Y.Z)
+# y verifica que quede funcionando.
+#
+# Requiere dos secretos del repositorio (Settings > Secrets and variables > Actions):
+#   RENDER_API_KEY     -> Render > Account Settings > API Keys
+#   RENDER_SERVICE_ID  -> el id srv-... que aparece en la URL del servicio en Render
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version a la que se quiere volver (ej. v1.0.0)"
+        required: true
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.commit.outputs.sha }}
+    steps:
+      - name: Descargar el codigo con historial
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Buscar el commit de la version
+        id: commit
+        run: |
+          if ! sha=$(git rev-list -n 1 "${{ inputs.version }}" 2>/dev/null); then
+            echo "::error::La version ${{ inputs.version }} no existe. Versiones disponibles:"
+            git tag --list "v*" --sort=-v:refname
+            exit 1
+          fi
+          echo "Version ${{ inputs.version }} = commit $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar el commit en Render
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+          COMMIT: ${{ steps.commit.outputs.sha }}
+        run: |
+          if [ -z "$RENDER_API_KEY" ] || [ -z "$RENDER_SERVICE_ID" ]; then
+            echo "::error::Faltan los secretos RENDER_API_KEY y RENDER_SERVICE_ID."
+            echo "Mientras tanto, haga el rollback desde Render: servicio > Events > Rollback."
+            exit 1
+          fi
+
+          api="https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys"
+          response=$(curl -sS -X POST "$api" \
+            -H "Authorization: Bearer $RENDER_API_KEY" \
+            -H "Content-Type: application/json" \
+            -d "{\"commitId\": \"$COMMIT\", \"clearCache\": \"do_not_clear\"}")
+          deploy_id=$(echo "$response" | jq -r '.id // empty')
+          if [ -z "$deploy_id" ]; then
+            echo "::error::Render rechazo el despliegue: $response"
+            exit 1
+          fi
+          echo "Despliegue $deploy_id iniciado"
+
+          # Esperar hasta 20 minutos a que Render termine.
+          for i in $(seq 1 80); do
+            status=$(curl -sS "$api/$deploy_id" -H "Authorization: Bearer $RENDER_API_KEY" | jq -r '.status')
+            echo "Estado: $status"
+            case "$status" in
+              live) exit 0 ;;
+              build_failed|update_failed|canceled|deactivated)
+                echo "::error::El despliegue termino en estado $status"; exit 1 ;;
+            esac
+            sleep 15
+          done
+          echo "::error::Render no termino el despliegue a tiempo"
+          exit 1
+
+  verificar:
+    needs: rollback
+    uses: ./.github/workflows/despliegue.yml
+    with:
+      version: ${{ needs.rollback.outputs.commit }}
