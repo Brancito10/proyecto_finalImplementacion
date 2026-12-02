@@ -54,6 +54,24 @@ def orders_page():
     return render_template("ordenes.html")
 
 
+@frontend_bp.get("/reportes/ventas")
+def sales_report_page():
+    """Muestra el reporte de ventas solo a usuarios autenticados."""
+
+    if session.get("user") is None:
+        return redirect(url_for("frontend.login_page"))
+    return render_template("reporte_ventas.html")
+
+
+@frontend_bp.get("/reportes/inventario")
+def inventory_report_page():
+    """Muestra el reporte de inventario solo a usuarios autenticados."""
+
+    if session.get("user") is None:
+        return redirect(url_for("frontend.login_page"))
+    return render_template("reporte_productos.html")
+
+
 @frontend_bp.get("/consulta-pedido")
 def order_status_page():
     """Muestra la pantalla publica de consulta de pedidos."""

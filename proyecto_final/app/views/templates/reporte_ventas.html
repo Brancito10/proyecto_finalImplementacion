@@ -56,33 +56,7 @@
   .report-metric { min-height: 104px; padding: 17px 19px; }
   .report-metric-label { color: var(--report-muted); font-size: .78rem; margin-bottom: 8px; }
   .report-metric-value { font-size: 1.55rem; font-variant-numeric: tabular-nums; font-weight: 500; letter-spacing: -.02em; line-height: 1.2; }
-  .report-section-heading { padding: 16px 19px; }
-  .report-section-heading h2 { font-size: 1rem; font-weight: 500; margin: 0; }
-  .report-table-scroll { max-height: 56vh; overflow: auto; }
-  .report-table { border-collapse: separate; border-spacing: 0; margin: 0; min-width: 700px; }
-  .report-table thead th {
-    background: #f3f5f7;
-    border-bottom: 1px solid var(--report-line);
-    color: #596573;
-    font-size: .72rem;
-    font-weight: 500;
-    letter-spacing: .035em;
-    padding: 12px 16px;
-    position: sticky;
-    text-transform: uppercase;
-    top: 0;
-    white-space: nowrap;
-    z-index: 1;
-  }
-  .report-table tbody td, .report-table tfoot th, .report-table tfoot td {
-    border-bottom: 1px solid var(--report-line);
-    font-size: .88rem;
-    padding: 13px 16px;
-  }
-  .report-table tbody tr:hover { background: #fafbfc; }
-  .report-table tfoot th, .report-table tfoot td { background: #f8f9fa; border-bottom: 0; font-weight: 600; }
-  .report-numeric { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-  .report-empty-state { color: var(--report-muted); padding: 34px 16px !important; text-align: center; }
+  .report-empty-state { color: var(--report-muted); padding: 20px; text-align: center; }
   .report-alert {
     background: var(--report-error-bg);
     border: 1px solid var(--report-error-line);
@@ -99,8 +73,6 @@
   @media (max-width: 767.98px) {
     .report-filter-panel { padding: 15px; }
     .report-metric { min-height: 92px; }
-    .report-section-heading { padding: 14px 15px; }
-    .report-table-scroll { max-height: 62vh; }
   }
   @media (prefers-reduced-motion: reduce) {
     .report-page *, .report-page *::before, .report-page *::after { animation-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -118,7 +90,7 @@
       </ol>
     </nav>
     <h1>Ventas por período</h1>
-    <p class="report-description">Consulta el total vendido y las órdenes por cliente dentro de un período.</p>
+    <p class="report-description">Consulta las ventas confirmadas y las unidades vendidas dentro de un período.</p>
   </header>
 
   <section class="report-panel report-filter-panel" aria-label="Filtros de ventas">
@@ -141,48 +113,30 @@
   </section>
 
   <section class="row g-3 report-metrics" aria-label="Resumen de ventas">
-    <div class="col-12 col-md-6">
+    <div class="col-12 col-md-4">
+      <div class="report-panel report-metric">
+        <div class="report-metric-label">Ventas realizadas</div>
+        <div class="report-metric-value" id="salesKpiCount" aria-live="polite">—</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
       <div class="report-panel report-metric">
         <div class="report-metric-label">Total vendido</div>
         <div class="report-metric-value" id="salesKpiAmount" aria-live="polite">—</div>
       </div>
     </div>
-    <div class="col-12 col-md-6">
+    <div class="col-12 col-md-4">
       <div class="report-panel report-metric">
-        <div class="report-metric-label">Total de órdenes</div>
-        <div class="report-metric-value" id="salesKpiOrders" aria-live="polite">—</div>
+        <div class="report-metric-label">Unidades vendidas</div>
+        <div class="report-metric-value" id="salesKpiUnits" aria-live="polite">—</div>
       </div>
     </div>
   </section>
 
-  <section class="report-panel" aria-labelledby="salesResultsTitle">
-    <div class="report-section-heading">
-      <h2 id="salesResultsTitle">Detalle de ventas</h2>
-    </div>
-    <div id="salesReportAlert" class="report-alert d-none" role="alert" aria-live="assertive"></div>
-    <div class="report-table-scroll">
-      <table class="table report-table" aria-describedby="salesResultsTitle">
-        <thead>
-          <tr>
-            <th scope="col">ID cliente</th>
-            <th scope="col">Cliente</th>
-            <th scope="col" class="report-numeric">Órdenes</th>
-            <th scope="col" class="report-numeric">Total vendido</th>
-          </tr>
-        </thead>
-        <tbody id="salesReportRows" aria-live="polite" aria-busy="true">
-          <tr><td colspan="4" class="report-empty-state">Cargando...</td></tr>
-        </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row" colspan="2">Total del período</th>
-            <td id="salesTotalOrders" class="report-numeric">—</td>
-            <td id="salesTotalAmount" class="report-numeric">—</td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
-  </section>
+  <div id="salesReportAlert" class="report-alert d-none" role="alert" aria-live="assertive"></div>
+  <div id="salesNoData" class="report-panel report-empty-state d-none" role="status">
+    No hay ventas confirmadas en el período
+  </div>
 </div>
 {% endblock %}
 

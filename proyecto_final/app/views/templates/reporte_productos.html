@@ -41,7 +41,8 @@
   .report-filter-panel { padding: 18px 20px; }
   .report-field-label { color: var(--report-muted); display: block; font-size: .78rem; font-weight: 500; margin-bottom: 6px; }
   .report-page .form-control { border-color: #cfd5dc; border-radius: 6px; color: var(--report-text); min-height: 40px; }
-  .report-page .form-control:focus, .report-page .btn:focus-visible {
+  .report-page .form-select { border-color: #cfd5dc; border-radius: 6px; color: var(--report-text); min-height: 40px; }
+  .report-page .form-control:focus, .report-page .form-select:focus, .report-page .btn:focus-visible {
     border-color: var(--report-accent-hover);
     box-shadow: 0 0 0 .2rem rgba(245, 195, 0, .24);
     outline: 0;
@@ -57,7 +58,8 @@
   .report-metric-value { font-size: 1.55rem; font-variant-numeric: tabular-nums; font-weight: 500; letter-spacing: -.02em; line-height: 1.2; }
   .report-section-heading { align-items: center; display: flex; justify-content: space-between; padding: 16px 19px; }
   .report-section-heading h2 { font-size: 1rem; font-weight: 500; margin: 0; }
-  .report-low-stock { background: #fbf2f1; border: 1px solid #ecd0ce; border-radius: 999px; color: #8f3d3a; display: inline-block; font-size: .72rem; font-weight: 500; padding: 3px 8px; white-space: nowrap; }
+  .report-state-badge { border: 1px solid #dfe3e8; border-radius: 999px; color: #596573; display: inline-block; font-size: .72rem; font-weight: 500; padding: 3px 8px; white-space: nowrap; }
+  .report-state-danger { background: #fbf2f1; border-color: #ecd0ce; color: #8f3d3a; }
   .report-table-scroll { max-height: 56vh; overflow: auto; }
   .report-table { border-collapse: separate; border-spacing: 0; margin: 0; min-width: 760px; }
   .report-table thead th {
@@ -74,13 +76,12 @@
     white-space: nowrap;
     z-index: 1;
   }
-  .report-table tbody td, .report-table tfoot th, .report-table tfoot td {
+  .report-table tbody td {
     border-bottom: 1px solid var(--report-line);
     font-size: .88rem;
     padding: 13px 16px;
   }
   .report-table tbody tr:hover { background: #fafbfc; }
-  .report-table tfoot th, .report-table tfoot td { background: #f8f9fa; border-bottom: 0; font-weight: 600; }
   .report-numeric { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
   .report-empty-state { color: var(--report-muted); padding: 34px 16px !important; text-align: center; }
   .report-alert {
@@ -118,17 +119,25 @@
       </ol>
     </nav>
     <h1>Productos e inventario</h1>
-    <p class="report-description">Revisa las existencias, unidades vendidas y el ingreso por producto.</p>
+    <p class="report-description">Revisa las existencias, las ventas y el valor actual del inventario.</p>
   </header>
 
   <section class="report-panel report-filter-panel" aria-label="Filtros de productos">
     <form id="productsReportForm" class="row g-3 align-items-end">
-      <div class="col-12 col-sm-6 col-lg-4">
-        <label class="report-field-label" for="productsLimit">Cantidad de productos</label>
-        <input class="form-control" id="productsLimit" name="limite" type="number"
-               min="1" step="1" value="10" required>
+      <div class="col-12 col-sm-6 col-lg-5">
+        <label class="report-field-label" for="productsName">Nombre</label>
+        <input class="form-control" id="productsName" name="nombre" type="search">
       </div>
-      <div class="col-12 col-lg-8 d-flex flex-wrap align-items-center gap-2">
+      <div class="col-12 col-sm-6 col-lg-4">
+        <label class="report-field-label" for="productsState">Estado</label>
+        <select class="form-select" id="productsState" name="estado">
+          <option value="Todos">Todos</option>
+          <option value="Disponible">Disponible</option>
+          <option value="Stock bajo">Stock bajo</option>
+          <option value="Agotado">Agotado</option>
+        </select>
+      </div>
+      <div class="col-12 col-lg-3 d-flex flex-wrap align-items-center gap-2">
         <button class="btn btn-report-primary" id="productsReportSubmit" type="submit">Consultar</button>
         <button class="btn btn-outline-secondary" id="productsClearFilters" type="button">Limpiar</button>
       </div>
@@ -136,48 +145,57 @@
   </section>
 
   <section class="row g-3 report-metrics" aria-label="Resumen de inventario">
-    <div class="col-12 col-md-6">
+    <div class="col-12 col-md-4">
       <div class="report-panel report-metric">
-        <div class="report-metric-label">Productos listados</div>
-        <div class="report-metric-value" id="productsKpiListed" aria-live="polite">—</div>
+        <div class="report-metric-label">Productos</div>
+        <div class="report-metric-value" id="productsKpiCount" aria-live="polite">—</div>
       </div>
     </div>
-    <div class="col-12 col-md-6">
+    <div class="col-12 col-md-4">
       <div class="report-panel report-metric">
-        <div class="report-metric-label">Productos con stock bajo</div>
+        <div class="report-metric-label">Unidades en stock</div>
+        <div class="report-metric-value" id="productsKpiUnits" aria-live="polite">—</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="report-panel report-metric">
+        <div class="report-metric-label">Stock bajo</div>
         <div class="report-metric-value" id="productsKpiLowStock" aria-live="polite">—</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="report-panel report-metric">
+        <div class="report-metric-label">Agotados</div>
+        <div class="report-metric-value" id="productsKpiOutOfStock" aria-live="polite">—</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="report-panel report-metric">
+        <div class="report-metric-label">Valor del inventario</div>
+        <div class="report-metric-value" id="productsKpiValue" aria-live="polite">—</div>
       </div>
     </div>
   </section>
 
   <section class="report-panel" aria-labelledby="productsResultsTitle">
     <div class="report-section-heading">
-      <h2 id="productsResultsTitle">Detalle de productos</h2>
-      <span class="report-low-stock">Stock bajo: 5 o menos</span>
+      <h2 id="productsResultsTitle">Inventario de productos</h2>
     </div>
     <div id="productsReportAlert" class="report-alert d-none" role="alert" aria-live="assertive"></div>
     <div class="report-table-scroll">
       <table class="table report-table" aria-describedby="productsResultsTitle">
         <thead>
           <tr>
-            <th scope="col">ID</th>
-            <th scope="col">Producto</th>
+            <th scope="col">Nombre</th>
             <th scope="col" class="report-numeric">Stock</th>
+            <th scope="col" class="report-numeric">Precio</th>
             <th scope="col" class="report-numeric">Unidades vendidas</th>
-            <th scope="col" class="report-numeric">Ingreso</th>
+            <th scope="col">Estado</th>
           </tr>
         </thead>
         <tbody id="productsReportRows" aria-live="polite" aria-busy="true">
           <tr><td colspan="5" class="report-empty-state">Cargando...</td></tr>
         </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row" colspan="2">Totales listados</th>
-            <td id="productsTotalStock" class="report-numeric">—</td>
-            <td id="productsTotalUnits" class="report-numeric">—</td>
-            <td id="productsTotalIncome" class="report-numeric">—</td>
-          </tr>
-        </tfoot>
       </table>
     </div>
   </section>

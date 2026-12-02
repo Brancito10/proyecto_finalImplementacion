@@ -41,11 +41,13 @@ function setReportMessage(body, columnCount, message) {
 function reportErrorMessage(status, payload) {
   const detail = payload && typeof payload.error === 'string' ? payload.error : '';
   const statusMessages = {
-    400: 'Solicitud inválida (400). Revisa los filtros.',
-    401: 'No autorizado (401). Inicia sesión y verifica tus permisos.',
+    400: detail || 'Solicitud inválida (400). Revisa los filtros.',
+    401: 'Tu sesión no está autorizada para consultar este reporte (401).',
+    403: 'No tienes permiso para ver este reporte.',
     500: 'Error interno del servidor (500). Inténtalo más tarde.',
   };
   const message = statusMessages[status] || `Error HTTP ${status}.`;
+  if (status === 400 || status === 403) return message;
   return detail ? `${message} ${detail}` : message;
 }
 
@@ -72,7 +74,7 @@ async function fetchReport(url) {
   if (!response.ok) {
     throw new Error(reportErrorMessage(response.status, payload));
   }
-  if (!payload || !Array.isArray(payload.datos)) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     throw new Error('La respuesta del servicio no tiene el formato esperado.');
   }
   return payload;
@@ -82,12 +84,10 @@ function formatReportNumber(value) {
   return Number(value).toLocaleString('es-CR');
 }
 
-function formatReportCurrency(value) {
+function formatReportCurrency(value, currency = 'CRC') {
   return new Intl.NumberFormat('es-CR', {
     style: 'currency',
-    currency: 'CRC',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    currency,
   }).format(Number(value));
 }
 
@@ -119,11 +119,10 @@ async function loadSalesReport(form) {
   const startError = document.getElementById('salesDateError');
   const submit = document.getElementById('salesReportSubmit');
   const alert = document.getElementById('salesReportAlert');
-  const rows = document.getElementById('salesReportRows');
-  const totalOrders = document.getElementById('salesTotalOrders');
-  const totalAmount = document.getElementById('salesTotalAmount');
-  const kpiOrders = document.getElementById('salesKpiOrders');
+  const noData = document.getElementById('salesNoData');
+  const kpiCount = document.getElementById('salesKpiCount');
   const kpiAmount = document.getElementById('salesKpiAmount');
+  const kpiUnits = document.getElementById('salesKpiUnits');
 
   startError.textContent = '';
   start.removeAttribute('aria-invalid');
@@ -136,42 +135,32 @@ async function loadSalesReport(form) {
   }
 
   clearReportAlert(alert);
-  totalOrders.textContent = '—';
-  totalAmount.textContent = '—';
-  kpiOrders.textContent = '—';
+  noData.classList.add('d-none');
+  kpiCount.textContent = '—';
   kpiAmount.textContent = '—';
-  setReportLoading(rows, 4);
+  kpiUnits.textContent = '—';
   submit.disabled = true;
 
   try {
-    const query = new URLSearchParams({ inicio: start.value, fin: end.value });
+    const query = new URLSearchParams({
+      fecha_inicio: start.value,
+      fecha_fin: end.value,
+    });
     const report = await fetchReport(`/api/v1/reportes/ventas?${query}`);
-    const summary = report.resumen;
-    if (!summary || summary.total_ordenes == null || summary.total_vendido == null) {
+    if (
+      report.cantidad_ventas == null ||
+      report.total_ventas == null ||
+      report.unidades_vendidas == null ||
+      typeof report.moneda !== 'string'
+    ) {
       throw new Error('La respuesta no incluye el resumen esperado.');
     }
 
-    if (report.datos.length === 0) {
-      setReportMessage(rows, 4, 'Sin datos para el período seleccionado.');
-    } else {
-      rows.replaceChildren();
-      rows.setAttribute('aria-busy', 'false');
-      report.datos.forEach((item) => {
-        const row = document.createElement('tr');
-        addReportCell(row, item.id_cliente);
-        addReportCell(row, item.cliente);
-        addReportCell(row, formatReportNumber(item.total_ordenes), 'report-numeric');
-        addReportCell(row, formatReportCurrency(item.total_vendido), 'report-numeric');
-        rows.appendChild(row);
-      });
-    }
-
-    totalOrders.textContent = formatReportNumber(summary.total_ordenes);
-    totalAmount.textContent = formatReportCurrency(summary.total_vendido);
-    kpiOrders.textContent = formatReportNumber(summary.total_ordenes);
-    kpiAmount.textContent = formatReportCurrency(summary.total_vendido);
+    kpiCount.textContent = formatReportNumber(report.cantidad_ventas);
+    kpiAmount.textContent = formatReportCurrency(report.total_ventas, report.moneda);
+    kpiUnits.textContent = formatReportNumber(report.unidades_vendidas);
+    if (Number(report.cantidad_ventas) === 0) noData.classList.remove('d-none');
   } catch (error) {
-    setReportMessage(rows, 4, 'No fue posible cargar el reporte.');
     showReportAlert(alert, reportRequestError(error));
   } finally {
     submit.disabled = false;
@@ -179,73 +168,83 @@ async function loadSalesReport(form) {
 }
 
 async function loadProductsReport(form) {
-  const limitInput = document.getElementById('productsLimit');
+  const nameInput = document.getElementById('productsName');
+  const stateInput = document.getElementById('productsState');
   const submit = document.getElementById('productsReportSubmit');
   const alert = document.getElementById('productsReportAlert');
   const rows = document.getElementById('productsReportRows');
-  const kpiListed = document.getElementById('productsKpiListed');
+  const kpiCount = document.getElementById('productsKpiCount');
+  const kpiUnits = document.getElementById('productsKpiUnits');
   const kpiLowStock = document.getElementById('productsKpiLowStock');
-  const totalStock = document.getElementById('productsTotalStock');
-  const totalUnits = document.getElementById('productsTotalUnits');
-  const totalIncome = document.getElementById('productsTotalIncome');
+  const kpiOutOfStock = document.getElementById('productsKpiOutOfStock');
+  const kpiValue = document.getElementById('productsKpiValue');
 
   if (!form.reportValidity()) return;
-  const limit = Number(limitInput.value);
-  if (!Number.isInteger(limit) || limit < 1) {
-    limitInput.focus();
-    return;
-  }
 
   clearReportAlert(alert);
-  kpiListed.textContent = '—';
+  kpiCount.textContent = '—';
+  kpiUnits.textContent = '—';
   kpiLowStock.textContent = '—';
-  totalStock.textContent = '—';
-  totalUnits.textContent = '—';
-  totalIncome.textContent = '—';
+  kpiOutOfStock.textContent = '—';
+  kpiValue.textContent = '—';
   setReportLoading(rows, 5);
   submit.disabled = true;
 
   try {
-    const query = new URLSearchParams({ limite: String(limit) });
-    const report = await fetchReport(`/api/v1/reportes/productos?${query}`);
-    const lowStockCount = report.datos.filter((item) => Number(item.stock) <= 5).length;
-    const stockSum = report.datos.reduce((sum, item) => sum + Number(item.stock), 0);
-    const unitsSum = report.datos.reduce((sum, item) => sum + Number(item.unidades_vendidas), 0);
-    const incomeSum = report.datos.reduce((sum, item) => sum + Number(item.ingreso), 0);
+    const query = new URLSearchParams();
+    const name = nameInput.value.trim();
+    const state = stateInput.value;
+    if (name) query.set('nombre', name);
+    if (state && state !== 'Todos') query.set('estado', state);
 
-    kpiListed.textContent = formatReportNumber(report.datos.length);
-    kpiLowStock.textContent = formatReportNumber(lowStockCount);
-    totalStock.textContent = formatReportNumber(stockSum);
-    totalUnits.textContent = formatReportNumber(unitsSum);
-    totalIncome.textContent = formatReportCurrency(incomeSum);
+    const queryString = query.toString();
+    const report = await fetchReport(
+      `/api/v1/reportes/inventario${queryString ? `?${queryString}` : ''}`,
+    );
+    if (
+      report.cantidad_productos == null ||
+      report.total_unidades == null ||
+      report.productos_agotados == null ||
+      report.productos_stock_bajo == null ||
+      report.productos_disponibles == null ||
+      report.valor_inventario == null ||
+      !Array.isArray(report.productos)
+    ) {
+      throw new Error('La respuesta no incluye el resumen de inventario esperado.');
+    }
 
-    if (report.datos.length === 0) {
-      setReportMessage(rows, 5, 'Sin datos de productos.');
+    kpiCount.textContent = formatReportNumber(report.cantidad_productos);
+    kpiUnits.textContent = formatReportNumber(report.total_unidades);
+    kpiLowStock.textContent = formatReportNumber(report.productos_stock_bajo);
+    kpiOutOfStock.textContent = formatReportNumber(report.productos_agotados);
+    kpiValue.textContent = formatReportCurrency(report.valor_inventario);
+
+    if (report.productos.length === 0) {
+      setReportMessage(rows, 5, 'Sin datos');
       return;
     }
 
     rows.replaceChildren();
     rows.setAttribute('aria-busy', 'false');
-    report.datos.forEach((item) => {
+    report.productos.forEach((item) => {
       const row = document.createElement('tr');
-      const stock = Number(item.stock);
-      addReportCell(row, item.id_producto);
       addReportCell(row, item.nombre);
-
-      const stockCell = addReportCell(row, formatReportNumber(stock), 'report-numeric');
-      if (stock <= 5) {
-        const badge = document.createElement('span');
-        badge.className = 'report-low-stock ms-2';
-        badge.textContent = 'Stock bajo';
-        stockCell.appendChild(badge);
-      }
-
+      addReportCell(row, formatReportNumber(item.stock), 'report-numeric');
+      addReportCell(row, formatReportCurrency(item.precio_actual), 'report-numeric');
       addReportCell(row, formatReportNumber(item.unidades_vendidas), 'report-numeric');
-      addReportCell(row, formatReportCurrency(item.ingreso), 'report-numeric');
+      const stateCell = document.createElement('td');
+      const badge = document.createElement('span');
+      badge.className = 'report-state-badge';
+      if (item.estado === 'Stock bajo' || item.estado === 'Agotado') {
+        badge.classList.add('report-state-danger');
+      }
+      badge.textContent = item.estado == null ? '—' : String(item.estado);
+      stateCell.appendChild(badge);
+      row.appendChild(stateCell);
       rows.appendChild(row);
     });
   } catch (error) {
-    setReportMessage(rows, 5, 'No fue posible cargar el reporte.');
+    setReportMessage(rows, 5, 'No fue posible cargar el inventario.');
     showReportAlert(alert, reportRequestError(error));
   } finally {
     submit.disabled = false;
@@ -273,7 +272,8 @@ if (productsReportForm) {
     loadProductsReport(productsReportForm);
   });
   document.getElementById('productsClearFilters').addEventListener('click', () => {
-    document.getElementById('productsLimit').value = '10';
+    document.getElementById('productsName').value = '';
+    document.getElementById('productsState').value = 'Todos';
     loadProductsReport(productsReportForm);
   });
   loadProductsReport(productsReportForm);
