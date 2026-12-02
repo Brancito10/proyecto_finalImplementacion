@@ -7,6 +7,7 @@ ajuste del inventario asociado a cada movimiento.
 from decimal import Decimal
 
 from app.database import db
+from app.controllers.operation_lock import operacion_protegida
 from app.models.order import Order, OrderDetail
 from app.models.product import Product
 from app.models.user import Cliente
@@ -42,6 +43,7 @@ class OrderController:
         return Order.query.filter_by(id_orden=order_id).first()
 
     @staticmethod
+    @operacion_protegida
     def create_order(
         *,
         id_cliente,
@@ -79,6 +81,7 @@ class OrderController:
         return OrderController.get_order_by_id(order.id_orden)
 
     @staticmethod
+    @operacion_protegida
     def update_order(
         order: Order,
         *,
@@ -90,6 +93,18 @@ class OrderController:
 
         if (id_cliente is not None or detalles is not None) and order.estado not in OrderController.EDITABLE_STATES:
             raise ValueError("solo se pueden editar datos de una orden en preparacion")
+
+        # Impedir modificaciones cuando existe un pago activo o incierto
+        if id_cliente is not None or detalles is not None:
+            from app.controllers.payment_controller import PaymentController
+
+            if estado is not None and OrderController._validate_state(estado) == "Cancelado":
+                raise ValueError("No se puede editar y cancelar una orden en la misma solicitud")
+
+            pagos = PaymentController.list_payments_for_order(order.id_orden)
+            for pago in pagos:
+                if pago.estado in ["Pendiente", "Aprobado", "Completado", "Reembolsado", "Error"] or pago.id_reembolso_paypal:
+                    raise ValueError("No se puede modificar una orden con un pago activo o en revision")
 
         if id_cliente is not None:
             order.id_cliente = OrderController._validate_cliente(id_cliente)
@@ -110,21 +125,67 @@ class OrderController:
         return OrderController.get_order_by_id(order.id_orden)
 
     @staticmethod
+    @operacion_protegida
     def cancel_order(order: Order) -> Order:
         """Cancela una orden y devuelve stock cuando corresponde."""
+        from app.controllers.payment_controller import PaymentController
 
         if order.estado == "Cancelado":
             return OrderController.get_order_by_id(order.id_orden)
         if "Cancelado" not in OrderController.TRANSITIONS.get(order.estado, set()):
             raise ValueError("la orden ya no se puede cancelar en este estado")
-        if order.estado in OrderController.EDITABLE_STATES:
-            OrderController._restore_order_stock(order)
+        # Obtener todos los pagos asociados a la orden
+        pagos = PaymentController.list_payments_for_order(order.id_orden)
+
+        # Identificar los pagos aprobados
+        pagos_aprobados = []
+
+        for pago in pagos:
+
+            # Verificar los pagos pendientes
+            if pago.estado == "Pendiente":
+
+                resultado = PaymentController.verificar_pago_pendiente(pago)
+
+                # Cancelar el pago si no existe un cobro
+                if resultado == "Sin cobro":
+                    pago.estado = "Cancelado"
+
+            # Identificar los pagos que requieren reembolso
+            if pago.estado == "Aprobado" or pago.estado == "Completado":
+                pagos_aprobados.append(pago)
+
+            # Detener la cancelacion si existe un pago incierto
+            if pago.estado == "Error":
+                raise ValueError("Existe un pago que requiere revision")
+
+        # Verificar que no existan varios cobros aprobados
+        if len(pagos_aprobados) > 1:
+            raise ValueError("La orden tiene varios pagos aprobados y requiere revision")
+
+        # Solicitar el reembolso si existe un pago aprobado
+        if len(pagos_aprobados) == 1:
+
+            pago = pagos_aprobados[0]
+
+            respuesta = PaymentController.refund_paypal_payment(pago)
+
+            # Verificar que el reembolso este confirmado
+            if respuesta.get("status") != "COMPLETED":
+                raise ValueError("El reembolso no esta confirmado")
+
+       
+        # Restaurar el inventario de la orden cancelada
+        OrderController._restore_order_stock(order)
+
         order.estado = "Cancelado"
         db.session.add(order)
         db.session.commit()
+
         return OrderController.get_order_by_id(order.id_orden)
 
     @staticmethod
+    @operacion_protegida
     def transition_order(order: Order, next_state: str) -> Order:
         """Mueve la orden a un nuevo estado permitido por la matriz de transiciones."""
 
@@ -133,6 +194,14 @@ class OrderController:
             return OrderController.get_order_by_id(order.id_orden)
         if next_state == "Cancelado":
             return OrderController.cancel_order(order)
+
+        # Impedir avances cuando existe un reembolso
+        from app.controllers.payment_controller import PaymentController
+
+        pagos = PaymentController.list_payments_for_order(order.id_orden)
+        for pago in pagos:
+            if pago.id_reembolso_paypal or pago.estado == "Reembolsado":
+                raise ValueError("No se puede avanzar una orden con un reembolso")
 
         allowed = OrderController.TRANSITIONS.get(order.estado, set())
         if next_state not in allowed:

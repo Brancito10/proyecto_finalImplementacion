@@ -14,6 +14,7 @@ from app.routes.api_payment_routes import register_payment_routes
 from app.routes.api_persona_routes import register_persona_routes
 from app.routes.api_product_routes import register_product_routes
 from app.routes.api_user_routes import register_user_routes
+from app.routes.api_report_routes import register_report_routes
 
 
 # This module is now the composition root of the REST API. Each bounded context
@@ -30,3 +31,4 @@ register_user_routes(api_v1_bp)
 register_auth_routes(api_v1_bp)
 register_order_routes(api_v1_bp)
 register_payment_routes(api_v1_bp)
+register_report_routes(api_v1_bp)

@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from flask import request, url_for
+from flask import request, url_for, current_app
 
 from app.controllers.order_controller import OrderController
 from app.controllers.payment_controller import PaymentController
@@ -45,7 +45,22 @@ def register_payment_routes(bp):
             return error_response("orden no encontrada", 404)
 
         try:
-            amount = Decimal(str(OrderController.calculate_total(order))).quantize(Decimal("0.01"))
+            # Obtener el total de la orden en colones
+            monto_colones = Decimal(str(OrderController.calculate_total(order)))
+
+            # Obtener el tipo de cambio
+            tipo_cambio = current_app.config["TIPO_CAMBIO_USD"]
+
+            # Validar el tipo de cambio
+            if not tipo_cambio.is_finite() or tipo_cambio <= 0:
+                raise ValueError("El tipo de cambio debe ser mayor a cero")
+
+            # Convertir el monto a dolares
+            amount = (monto_colones / tipo_cambio).quantize(Decimal("0.01"))
+
+            if amount <= 0:
+                raise ValueError("El monto del pago debe ser mayor a cero")
+
             payload = PaymentController.create_paypal_order(
                 order=order,
                 amount=amount,

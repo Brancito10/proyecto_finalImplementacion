@@ -104,11 +104,14 @@ class Payment(db.Model):
     id_orden = db.Column(db.Integer, db.ForeignKey("orden_compra.id_orden"), nullable=False)
     proveedor = db.Column(db.String(50), nullable=False)
     referencia_externa = db.Column(db.String(120), nullable=True)
+    id_captura_paypal = db.Column(db.String(120), nullable=True)
+    id_reembolso_paypal = db.Column(db.String(120), nullable=True)
     # Persist the approval URL so a pending PayPal checkout can be resumed later.
     approve_url = db.Column(db.String(500), nullable=True)
     monto = db.Column(db.Numeric(12, 2), nullable=False)
     estado = db.Column(db.String(30), nullable=False, default="Pendiente")
     fecha_pago = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    fecha_confirmacion = db.Column(db.DateTime, nullable=True)
 
     orden = db.relationship("Order", lazy="joined")
 
@@ -124,4 +127,6 @@ class Payment(db.Model):
             "monto": float(self.monto),
             "estado": self.estado,
             "fecha_pago": _serialize_datetime(self.fecha_pago),
+            "fecha_confirmacion": _serialize_datetime(self.fecha_confirmacion),
+
         }
