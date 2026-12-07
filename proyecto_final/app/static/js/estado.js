@@ -71,16 +71,61 @@
   }
 
   // ── Aplicación y base de datos ────────────────────────────
+  const RETRY_MS = 10000;
+  const MAX_RETRIES = 6;
+  let retries = 0;
+  let retryTimer = null;
+
+  async function fetchJson(url, timeoutMs) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return await response.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function scheduleRetry() {
+    clearTimeout(retryTimer);
+    if (retries >= MAX_RETRIES) return false;
+    retries += 1;
+    retryTimer = setTimeout(loadHealth, RETRY_MS);
+    return true;
+  }
+
   async function loadHealth() {
     let data;
     try {
-      const response = await fetch('/health/detalle', { cache: 'no-store' });
-      data = await response.json();
+      data = await fetchJson('/health/detalle', 90000);
     } catch (error) {
-      setBanner('error', 'La aplicación no responde');
-      setTile('tileApp', 'Sin respuesta', 'estado-error', '');
+      // El detalle consulta la base de datos. Si fallo, se revisa /health
+      // (que no usa la base) para saber si la app esta viva.
+      let appAlive = false;
+      try {
+        await fetchJson('/health', 30000);
+        appAlive = true;
+      } catch (ignored) { /* la app tampoco responde */ }
+
+      const retrying = scheduleRetry();
+      const suffix = retrying ? ` Reintentando (${retries}/${MAX_RETRIES})…` : '';
+      if (appAlive) {
+        setBanner('warning', `La aplicación funciona; la base de datos está despertando.${suffix}`);
+        setTile('tileApp', 'En línea', 'estado-ok', '');
+        setTile('tileDb', 'Despertando…', 'estado-warn',
+          'Azure pausa la base sin uso; tarda hasta 1 minuto');
+      } else {
+        setBanner(retrying ? 'warning' : 'error',
+          retrying ? `La aplicación está despertando.${suffix}` : 'La aplicación no responde');
+        setTile('tileApp', retrying ? 'Despertando…' : 'Sin respuesta',
+          retrying ? 'estado-warn' : 'estado-error', '');
+      }
+      $('estadoActualizado').textContent = `Último intento ${new Date().toLocaleTimeString('es-CR')}`;
       return;
     }
+    retries = 0;
 
     const dbOk = data.base_de_datos.status === 'ok';
     if (dbOk) {
@@ -199,7 +244,10 @@
     loadReleases();
   }
 
-  $('estadoRecargar').addEventListener('click', loadAll);
+  $('estadoRecargar').addEventListener('click', () => {
+    retries = 0;
+    loadAll();
+  });
   loadAll();
   setInterval(loadHealth, REFRESH_MS);
 })();
