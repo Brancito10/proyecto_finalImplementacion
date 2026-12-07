@@ -704,6 +704,10 @@ def test_cancel_pending_payment(client, monkeypatch):
         "app.controllers.payment_controller.PaymentController.create_paypal_order",
         fake_create_paypal_order,
     )
+    monkeypatch.setattr(
+        "app.controllers.payment_controller.PaymentController.verificar_pago_pendiente",
+        lambda payment: "Sin cobro",
+    )
 
     payment_create_response = client.post(
         f"/api/v1/ordenes/{order_id}/pagos/paypal/crear-orden"
