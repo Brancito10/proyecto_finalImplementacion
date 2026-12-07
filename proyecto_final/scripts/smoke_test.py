@@ -22,6 +22,10 @@ import urllib.request
 # Render (plan gratuito) apaga la app sin uso; despertar puede tardar ~1 minuto.
 WAKE_UP_ATTEMPTS = 8
 WAKE_UP_WAIT_SECONDS = 15
+# Azure SQL serverless se pausa sin uso; la primera consulta falla mientras
+# la base se reanuda (puede tardar hasta ~1 minuto).
+DB_WAKE_UP_ATTEMPTS = 6
+DB_WAKE_UP_WAIT_SECONDS = 15
 REQUEST_TIMEOUT_SECONDS = 60
 
 PAGES = ["/", "/login", "/registro", "/productos", "/consulta-pedido"]
@@ -92,7 +96,12 @@ def main() -> int:
         ):
             failures.append(f"version publicada {version}, se esperaba {args.expect_version}")
 
-        status, body = fetch(base_url + "/health/db")
+        for attempt in range(1, DB_WAKE_UP_ATTEMPTS + 1):
+            status, body = fetch(base_url + "/health/db")
+            if status == 200 or attempt == DB_WAKE_UP_ATTEMPTS:
+                break
+            print(f"  base de datos intento {attempt}/{DB_WAKE_UP_ATTEMPTS}: respondio {status or 'sin conexion'}, esperando a que despierte...")
+            time.sleep(DB_WAKE_UP_WAIT_SECONDS)
         if status == 200:
             latency = json.loads(body).get("latency_ms")
             print(f"  [OK ] /health/db -> 200 ({latency} ms)")
