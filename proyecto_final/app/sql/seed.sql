@@ -204,7 +204,8 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM dbo.pago WHERE referencia_externa = 'SEED-PAYPAL-0001')
     INSERT INTO dbo.pago (
-        id_orden, proveedor, referencia_externa, approve_url, monto, estado
+        id_orden, proveedor, referencia_externa, approve_url, monto, estado,
+        fecha_confirmacion
     )
     VALUES (
         (
@@ -217,6 +218,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.pago WHERE referencia_externa = 'SEED-PAYPAL-00
         'paypal',
         'SEED-PAYPAL-0001',
         'https://sandbox.paypal.com/checkoutnow?token=SEED-PAYPAL-0001',
-        27798.00,
-        'Completado'
+        62.27,
+        'Completado',
+        SYSUTCDATETIME()
     )

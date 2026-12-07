@@ -7,6 +7,8 @@ SQL Server y la integracion con PayPal.
 import os
 from urllib.parse import quote_plus
 
+from decimal import Decimal
+
 from dotenv import load_dotenv
 
 from app.odbc import build_sql_server_query, resolve_sql_driver
@@ -53,3 +55,5 @@ class Config:
         f"?{build_sql_server_query(DB_DRIVER)}"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+
+    TIPO_CAMBIO_USD = Decimal(_require_env("TIPO_CAMBIO_USD"))

@@ -30,6 +30,15 @@ IF COL_LENGTH('dbo.pago', 'estado') IS NULL
 IF COL_LENGTH('dbo.pago', 'fecha_pago') IS NULL
     ALTER TABLE dbo.pago ADD fecha_pago DATETIME2 NOT NULL DEFAULT SYSDATETIME()
 
+IF COL_LENGTH('dbo.pago', 'fecha_confirmacion') IS NULL
+    ALTER TABLE dbo.pago ADD fecha_confirmacion DATETIME2 NULL
+
+IF COL_LENGTH('dbo.pago', 'id_captura_paypal') IS NULL
+    ALTER TABLE dbo.pago ADD id_captura_paypal VARCHAR(120) NULL
+
+IF COL_LENGTH('dbo.pago', 'id_reembolso_paypal') IS NULL
+    ALTER TABLE dbo.pago ADD id_reembolso_paypal VARCHAR(120) NULL
+
 IF OBJECT_ID('dbo.detalle_orden', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.detalle_orden (
