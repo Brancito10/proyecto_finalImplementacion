@@ -50,4 +50,6 @@ jobs:
         run: python -m compileall -q app tests
 
       - name: Ejecutar pruebas
+        env:
+          TIPO_CAMBIO_USD: "446.40"
         run: python -m pytest -v
