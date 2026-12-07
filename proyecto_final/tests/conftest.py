@@ -1,3 +1,4 @@
+from decimal import Decimal
 import os
 import sys
 from pathlib import Path
@@ -44,6 +45,7 @@ def app(tmp_path: Path):
     app.config.update(
         TESTING=True,
         SECRET_KEY="test-secret-key",
+        TIPO_CAMBIO_USD=Decimal("446.40"),
         SQLALCHEMY_DATABASE_URI=f"sqlite:///{db_path.as_posix()}",
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
     )
