@@ -22,6 +22,7 @@ for _name, _value in {
     "MSSQL_USER": "test",
     "MSSQL_PASSWORD": "test",
     "MSSQL_DRIVER": "ODBC Driver 18 for SQL Server",
+    "TIPO_CAMBIO_USD": "446.40",
 }.items():
     os.environ.setdefault(_name, _value)
 
