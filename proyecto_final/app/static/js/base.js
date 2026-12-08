@@ -3,6 +3,17 @@
    Utilidades globales compartidas en todas las páginas
    ============================================================ */
 
+window.ppUserRole = Number(document.body.dataset.userRole) || null;
+
+window.ppPermissionMessage = function (status, message, fallback = '') {
+  const detail = typeof message === 'string' ? message : '';
+  if (status === 401) return 'Tu sesión expiró, inicia sesión de nuevo';
+  if (status === 403 || detail.toLowerCase().includes('forbidden')) {
+    return 'No tienes permiso para realizar esta acción';
+  }
+  return detail || fallback;
+};
+
 /**
  * Muestra una alerta en el elemento indicado.
  * @param {string} selector  - Selector CSS del elemento .pp-alert
@@ -141,9 +152,10 @@ window.ppFetch = async function (url, options = {}) {
   }
 
   if (!res.ok) {
-    const msg =
+    const detail =
       (data && (data.error || data.message)) ||
       `Error HTTP ${res.status}`;
+    const msg = ppPermissionMessage(res.status, detail, `Error HTTP ${res.status}`);
     throw new Error(msg);
   }
 

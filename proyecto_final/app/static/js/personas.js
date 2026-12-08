@@ -1,6 +1,7 @@
 /* ProPat — personas.js */
 
 let editingCedula = null;
+const isAdministrator = window.ppUserRole === 1;
 
 /* ── Tabla ───────────────────────────────────────────────────── */
 async function loadPersonas() {
@@ -17,6 +18,12 @@ async function loadPersonas() {
     }
 
     data.forEach(p => {
+      const deleteAction = isAdministrator
+        ? `<button class="btn-pp btn-pp-danger btn-pp-sm"
+                    data-action="delete"
+                    data-cedula="${p.cedula}"
+                    data-nombre="${p.nombre} ${p.apellido}">Eliminar</button>`
+        : '';
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td class="text-mono text-small">${p.cedula}</td>
@@ -29,10 +36,7 @@ async function loadPersonas() {
             <button class="btn-pp btn-pp-ghost btn-pp-sm"
                     data-action="edit"
                     data-persona='${JSON.stringify(p)}'>Editar</button>
-            <button class="btn-pp btn-pp-danger btn-pp-sm"
-                    data-action="delete"
-                    data-cedula="${p.cedula}"
-                    data-nombre="${p.nombre} ${p.apellido}">Eliminar</button>
+            ${deleteAction}
           </div>
         </td>
       `;
@@ -102,15 +106,14 @@ document.getElementById('personaForm').addEventListener('submit', async (e) => {
   const url    = isEdit ? `/api/v1/personas/${editingCedula}` : '/api/v1/personas';
   const method = isEdit ? 'PUT' : 'POST';
 
-  const res  = await fetch(url, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body:    JSON.stringify(payload),
-  });
-  const data = await res.json();
-
-  if (!res.ok) {
-    ppAlert('#personaAlert', 'danger', data.error || 'No fue posible guardar');
+  try {
+    await ppFetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(payload),
+    });
+  } catch (error) {
+    ppAlert('#personaAlert', 'danger', error.message || 'No fue posible guardar');
     return;
   }
 
@@ -124,11 +127,10 @@ document.getElementById('personaForm').addEventListener('submit', async (e) => {
 async function deletePersona(cedula, nombre) {
   if (!confirm(`¿Eliminar a "${nombre}" (cédula: ${cedula})?`)) return;
 
-  const res  = await fetch(`/api/v1/personas/${cedula}`, { method: 'DELETE' });
-  const data = await res.json();
-
-  if (!res.ok) {
-    alert(data.error || 'No fue posible eliminar');
+  try {
+    await ppFetch(`/api/v1/personas/${cedula}`, { method: 'DELETE' });
+  } catch (error) {
+    alert(error.message || 'No fue posible eliminar');
     return;
   }
 

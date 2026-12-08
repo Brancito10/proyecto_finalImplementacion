@@ -39,15 +39,22 @@ function setReportMessage(body, columnCount, message) {
 }
 
 function reportErrorMessage(status, payload) {
-  const detail = payload && typeof payload.error === 'string' ? payload.error : '';
+  let detail = '';
+  if (payload && typeof payload.error === 'string') {
+    detail = payload.error;
+  } else if (payload && typeof payload.message === 'string') {
+    detail = payload.message;
+  }
+  const permissionMessage = ppPermissionMessage(status, detail);
+  if (status === 401 || status === 403 || permissionMessage !== detail) {
+    return permissionMessage;
+  }
   const statusMessages = {
     400: detail || 'Solicitud inválida (400). Revisa los filtros.',
-    401: 'Tu sesión no está autorizada para consultar este reporte (401).',
-    403: 'No tienes permiso para ver este reporte.',
     500: 'Error interno del servidor (500). Inténtalo más tarde.',
   };
   const message = statusMessages[status] || `Error HTTP ${status}.`;
-  if (status === 400 || status === 403) return message;
+  if (status === 400) return message;
   return detail ? `${message} ${detail}` : message;
 }
 

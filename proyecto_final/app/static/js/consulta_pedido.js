@@ -15,7 +15,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const data = await res.json();
 
     if (!res.ok) {
-      ppAlert('#statusAlert', 'danger', data.error || 'No se encontró la orden');
+      ppAlert(
+        '#statusAlert',
+        'danger',
+        ppPermissionMessage(res.status, data.error || data.message, 'No se encontró la orden'),
+      );
       return;
     }
 

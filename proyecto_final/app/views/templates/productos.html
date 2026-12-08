@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% set current_user = session.get('user') or {} %}
+{% set can_manage_products = current_user.get('id_rol') in [1, 2] %}
 {% block title %}Productos | ProPat{% endblock %}
 
 {% block head %}
@@ -9,11 +11,13 @@
 
 <div class="pp-page-header">
   <div>
-    <p class="pp-subtitle">Gestión</p>
+    <p class="pp-subtitle">{{ 'Gestión' if can_manage_products else 'Catálogo' }}</p>
     <h1>Productos 🐥</h1>
     <p>Catálogo completo de artículos ProPat.</p>
   </div>
-  <button class="btn-pp btn-pp-yellow" id="btnNuevoProducto">+ Nuevo producto</button>
+  {% if can_manage_products %}
+    <button class="btn-pp btn-pp-yellow" id="btnNuevoProducto">+ Nuevo producto</button>
+  {% endif %}
 </div>
 
 <div id="productoPageAlert" class="pp-alert"></div>
@@ -35,16 +39,17 @@
           <th>Precio final</th>
           <th>Stock</th>
           <th>Estado</th>
-          <th>Acciones</th>
+          {% if can_manage_products %}<th>Acciones</th>{% endif %}
         </tr>
       </thead>
       <tbody id="productsTable">
-        <tr><td colspan="9" class="table-empty">Cargando...</td></tr>
+        <tr><td colspan="{{ 9 if can_manage_products else 8 }}" class="table-empty">Cargando...</td></tr>
       </tbody>
     </table>
   </div>
 </div>
 
+{% if can_manage_products %}
 <!-- Modal producto -->
 <div id="modalProducto" class="pp-modal-overlay" onclick="ppModalBackdrop(event,'modalProducto')">
   <div class="pp-card pp-modal-box">
@@ -104,6 +109,7 @@
     </form>
   </div>
 </div>
+{% endif %}
 
 {% endblock %}
 
