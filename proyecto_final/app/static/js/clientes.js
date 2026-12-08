@@ -1,11 +1,20 @@
 /* ProPat — clientes.js */
 
 let editingClientId = null;
+const isAdministrator = window.ppUserRole === 1;
 
 /* ── Tabla ───────────────────────────────────────────────────── */
 async function loadClients() {
-  const data = await ppFetch('/api/v1/clientes');
   const body = document.getElementById('clientsTable');
+  let data;
+  try {
+    data = await ppFetch('/api/v1/clientes');
+  } catch (error) {
+    body.innerHTML = '<tr><td colspan="8" class="table-empty"></td></tr>';
+    body.querySelector('.table-empty').textContent = error.message;
+    ppAlert('#clientePageAlert', 'danger', error.message || 'No fue posible cargar clientes');
+    return;
+  }
   body.innerHTML = '';
 
   if (!data || !data.length) {
@@ -14,6 +23,12 @@ async function loadClients() {
   }
 
   data.forEach(c => {
+    const deleteAction = isAdministrator
+      ? `<button class="btn-pp btn-pp-danger btn-pp-sm"
+                  data-action="delete"
+                  data-id="${c.id_cliente}"
+                  data-nombre="${c.nombre_completo}">Eliminar</button>`
+      : '';
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td class="text-mono text-muted">${c.id_cliente}</td>
@@ -33,10 +48,7 @@ async function loadClients() {
           <button class="btn-pp btn-pp-ghost btn-pp-sm"
                   data-action="edit"
                   data-client='${JSON.stringify(c)}'>Editar</button>
-          <button class="btn-pp btn-pp-danger btn-pp-sm"
-                  data-action="delete"
-                  data-id="${c.id_cliente}"
-                  data-nombre="${c.nombre_completo}">Eliminar</button>
+          ${deleteAction}
         </div>
       </td>
     `;
@@ -115,15 +127,14 @@ document.getElementById('clientForm').addEventListener('submit', async (e) => {
   const url    = isEdit ? `/api/v1/clientes/${editingClientId}` : '/api/v1/clientes';
   const method = isEdit ? 'PUT' : 'POST';
 
-  const res  = await fetch(url, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body:    JSON.stringify(payload),
-  });
-  const data = await res.json();
-
-  if (!res.ok) {
-    ppAlert('#clienteAlert', 'danger', data.error || 'No fue posible guardar');
+  try {
+    await ppFetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(payload),
+    });
+  } catch (error) {
+    ppAlert('#clienteAlert', 'danger', error.message || 'No fue posible guardar');
     return;
   }
 
@@ -137,11 +148,10 @@ document.getElementById('clientForm').addEventListener('submit', async (e) => {
 async function deleteClient(id, nombre) {
   if (!confirm(`¿Eliminar al cliente "${nombre}"?`)) return;
 
-  const res  = await fetch(`/api/v1/clientes/${id}`, { method: 'DELETE' });
-  const data = await res.json();
-
-  if (!res.ok) {
-    alert(data.error || 'No fue posible eliminar');
+  try {
+    await ppFetch(`/api/v1/clientes/${id}`, { method: 'DELETE' });
+  } catch (error) {
+    alert(error.message || 'No fue posible eliminar');
     return;
   }
 

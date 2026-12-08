@@ -70,9 +70,14 @@ async function captureApprovedPaymentFromReturn() {
   const data = await response.json();
 
   if (!response.ok) {
+    const errorMessage = ppPermissionMessage(
+      response.status,
+      data.error || data.message,
+      "No fue posible capturar el pago"
+    );
     setPaypalResult(
       "danger",
-      data.error || "No fue posible capturar el pago",
+      errorMessage,
       `<p class='mb-1'><strong>Referencia PayPal:</strong> ${token}</p>` +
       `<p class='mb-0'><strong>PayerID:</strong> ${payerId || "-"}</p>`
     );

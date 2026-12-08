@@ -1,49 +1,58 @@
 /* ProPat — productos.js */
 
 let editingProductId = null;
+const canManageProducts = [1, 2].includes(window.ppUserRole);
+const isAdministrator = window.ppUserRole === 1;
 
 /* ── Tabla ───────────────────────────────────────────────────── */
 async function loadProducts() {
-  const data = await ppFetch('/api/v1/productos');
   const body = document.getElementById('productsTable');
-  body.innerHTML = '';
+  try {
+    const data = await ppFetch('/api/v1/productos');
+    body.innerHTML = '';
 
-  if (!data || !data.length) {
-    body.innerHTML = '<tr><td colspan="9" class="table-empty">Sin productos registrados</td></tr>';
-    return;
+    if (!data || !data.length) {
+      body.innerHTML = `<tr><td colspan="${canManageProducts ? 9 : 8}" class="table-empty">Sin productos registrados</td></tr>`;
+      return;
+    }
+
+    data.forEach(p => {
+      const activeBadge = p.activo
+        ? '<span class="pp-badge pp-badge-green">Activo</span>'
+        : '<span class="pp-badge pp-badge-gray">Inactivo</span>';
+
+      const stockBadge = p.stock <= 5
+        ? `<span class="pp-badge pp-badge-red">${p.stock}</span>`
+        : `<span class="pp-badge pp-badge-green">${p.stock}</span>`;
+      const actionCell = canManageProducts
+        ? `<td><div style="display:flex;gap:6px;">
+            <button class="btn-pp btn-pp-ghost btn-pp-sm" data-action="edit" data-product='${JSON.stringify(p)}'>Editar</button>
+            ${isAdministrator ? `<button class="btn-pp btn-pp-danger btn-pp-sm" data-action="delete" data-id="${p.id_producto}" data-nombre="${p.nombre}">Eliminar</button>` : ''}
+          </div></td>`
+        : '';
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="text-mono text-muted">${p.id_producto}</td>
+        <td>
+          <strong>${p.nombre}</strong>
+          <br><small class="text-muted">${p.color_estilo || '—'}</small>
+        </td>
+        <td class="text-mono text-small">${p.codigo_barras || '—'}</td>
+        <td>${ppPrice(p.precio_base)}</td>
+        <td>${p.iva_porcentaje}%</td>
+        <td class="text-strong">${ppPrice(p.precio_actual)}</td>
+        <td>${stockBadge}</td>
+        <td>${activeBadge}</td>
+        ${actionCell}
+      `;
+      body.appendChild(tr);
+    });
+  } catch (error) {
+    body.innerHTML = `<tr><td colspan="${canManageProducts ? 9 : 8}" class="table-empty"></td></tr>`;
+    body.querySelector('.table-empty').textContent = error.message;
+    ppAlert('#productoPageAlert', 'danger', error.message || 'No fue posible cargar productos');
   }
-
-  data.forEach(p => {
-    const activeBadge = p.activo
-      ? '<span class="pp-badge pp-badge-green">Activo</span>'
-      : '<span class="pp-badge pp-badge-gray">Inactivo</span>';
-
-    const stockBadge = p.stock <= 5
-      ? `<span class="pp-badge pp-badge-red">${p.stock}</span>`
-      : `<span class="pp-badge pp-badge-green">${p.stock}</span>`;
-
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td class="text-mono text-muted">${p.id_producto}</td>
-      <td>
-        <strong>${p.nombre}</strong>
-        <br><small class="text-muted">${p.color_estilo || '—'}</small>
-      </td>
-      <td class="text-mono text-small">${p.codigo_barras || '—'}</td>
-      <td>${ppPrice(p.precio_base)}</td>
-      <td>${p.iva_porcentaje}%</td>
-      <td class="text-strong">${ppPrice(p.precio_actual)}</td>
-      <td>${stockBadge}</td>
-      <td>${activeBadge}</td>
-      <td>
-        <div style="display:flex;gap:6px;">
-          <button class="btn-pp btn-pp-ghost btn-pp-sm" data-action="edit" data-product='${JSON.stringify(p)}'>Editar</button>
-          <button class="btn-pp btn-pp-danger btn-pp-sm" data-action="delete" data-id="${p.id_producto}" data-nombre="${p.nombre}">Eliminar</button>
-        </div>
-      </td>
-    `;
-    body.appendChild(tr);
-  });
 }
 
 /* ── Modal ───────────────────────────────────────────────────── */
@@ -79,7 +88,8 @@ function openEditProductModal(p) {
 }
 
 /* ── Submit ──────────────────────────────────────────────────── */
-document.getElementById('productForm').addEventListener('submit', async (e) => {
+const productForm = document.getElementById('productForm');
+if (productForm) productForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target;
 
@@ -99,15 +109,14 @@ document.getElementById('productForm').addEventListener('submit', async (e) => {
   const url    = isEdit ? `/api/v1/productos/${editingProductId}` : '/api/v1/productos';
   const method = isEdit ? 'PUT' : 'POST';
 
-  const res  = await fetch(url, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body:    JSON.stringify(payload),
-  });
-  const data = await res.json();
-
-  if (!res.ok) {
-    ppAlert('#productoAlert', 'danger', data.error || 'No fue posible guardar');
+  try {
+    await ppFetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(payload),
+    });
+  } catch (error) {
+    ppAlert('#productoAlert', 'danger', error.message || 'No fue posible guardar');
     return;
   }
 
@@ -120,11 +129,10 @@ document.getElementById('productForm').addEventListener('submit', async (e) => {
 async function deleteProduct(id, nombre) {
   if (!confirm(`¿Eliminar "${nombre}"? Esta acción no se puede deshacer.`)) return;
 
-  const res  = await fetch(`/api/v1/productos/${id}`, { method: 'DELETE' });
-  const data = await res.json();
-
-  if (!res.ok) {
-    alert(data.error || 'No fue posible eliminar el producto');
+  try {
+    await ppFetch(`/api/v1/productos/${id}`, { method: 'DELETE' });
+  } catch (error) {
+    alert(error.message || 'No fue posible eliminar el producto');
     return;
   }
 
@@ -145,7 +153,8 @@ document.getElementById('productsTable').addEventListener('click', (e) => {
   }
 });
 
-document.getElementById('btnNuevoProducto').addEventListener('click', openNewProductModal);
+const newProductButton = document.getElementById('btnNuevoProducto');
+if (newProductButton) newProductButton.addEventListener('click', openNewProductModal);
 document.getElementById('reloadProducts').addEventListener('click', loadProducts);
 
 loadProducts();

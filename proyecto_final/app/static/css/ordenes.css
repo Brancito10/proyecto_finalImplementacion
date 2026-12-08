@@ -31,6 +31,13 @@
   padding: 32px;
 }
 
+.order-action-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 175px;
+}
+
 /* ── Sección pagos ───────────────────────────────────────────── */
 .payments-grid {
   display: grid;

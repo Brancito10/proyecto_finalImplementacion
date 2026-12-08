@@ -4,8 +4,20 @@ import os
 
 from flask import Blueprint, redirect, render_template, session, url_for
 
+from app.routes.api_authz import ROLE_ADMIN, ROLE_EMPLEADO
+
 
 frontend_bp = Blueprint("frontend", __name__)
+STAFF_ROLE_IDS = {ROLE_ADMIN, ROLE_EMPLEADO}
+
+
+def _render_staff_page(template_name, **context):
+    user = session.get("user")
+    if user is None:
+        return redirect(url_for("frontend.login_page"))
+    if user.get("id_rol") not in STAFF_ROLE_IDS:
+        return render_template("acceso_denegado.html"), 403
+    return render_template(template_name, **context)
 
 
 @frontend_bp.get("/")
@@ -33,9 +45,7 @@ def register_page():
 def principal_page():
     """Muestra el panel principal solo a usuarios autenticados."""
 
-    if session.get("user") is None:
-        return redirect(url_for("frontend.login_page"))
-    return render_template("principal.html")
+    return _render_staff_page("principal.html")
 
 
 @frontend_bp.get("/productos")
@@ -49,27 +59,21 @@ def products_page():
 def orders_page():
     """Muestra la pantalla de gestion de ordenes."""
 
-    if session.get("user") is None:
-        return redirect(url_for("frontend.login_page"))
-    return render_template("ordenes.html")
+    return _render_staff_page("ordenes.html")
 
 
 @frontend_bp.get("/reportes/ventas")
 def sales_report_page():
     """Muestra el reporte de ventas solo a usuarios autenticados."""
 
-    if session.get("user") is None:
-        return redirect(url_for("frontend.login_page"))
-    return render_template("reporte_ventas.html")
+    return _render_staff_page("reporte_ventas.html")
 
 
 @frontend_bp.get("/reportes/inventario")
 def inventory_report_page():
     """Muestra el reporte de inventario solo a usuarios autenticados."""
 
-    if session.get("user") is None:
-        return redirect(url_for("frontend.login_page"))
-    return render_template("reporte_productos.html")
+    return _render_staff_page("reporte_productos.html")
 
 
 @frontend_bp.get("/consulta-pedido")
@@ -83,19 +87,15 @@ def order_status_page():
 def paypal_return_page():
     """Pantalla de retorno luego de aprobar un pago en PayPal."""
 
-    if session.get("user") is None:
-        return redirect(url_for("frontend.login_page"))
     # The frontend captures the PayPal token after redirect and shows the result.
-    return render_template("paypal_result.html", flow_state="approved")
+    return _render_staff_page("paypal_result.html", flow_state="approved")
 
 
 @frontend_bp.get("/paypal/cancelado")
 def paypal_cancel_page():
     """Pantalla de retorno cuando el usuario cancela el flujo PayPal."""
 
-    if session.get("user") is None:
-        return redirect(url_for("frontend.login_page"))
-    return render_template("paypal_result.html", flow_state="cancelled")
+    return _render_staff_page("paypal_result.html", flow_state="cancelled")
 
 
 @frontend_bp.get("/logout")
@@ -109,22 +109,21 @@ def logout_page():
 def clients_page():
     """Muestra la pantalla de gestion de clientes."""
 
-    if session.get("user") is None:
-        return redirect(url_for("frontend.login_page"))
-    return render_template("clientes.html")
+    return _render_staff_page("clientes.html")
 
 @frontend_bp.get("/personas")
 def personas_page():
     """Muestra la pantalla de gestion de personas."""
 
-    if session.get("user") is None:
-        return redirect(url_for("frontend.login_page"))
-    return render_template("personas.html")
+    return _render_staff_page("personas.html")
 
 
 @frontend_bp.get("/estado")
 def status_page():
     """Muestra el estado del sistema: app, base de datos, pruebas y versiones."""
 
+    user = session.get("user")
+    if user is not None and user.get("id_rol") not in STAFF_ROLE_IDS:
+        return render_template("acceso_denegado.html"), 403
     github_repo = os.getenv("GITHUB_REPO", "Brancito10/proyecto_finalImplementacion")
     return render_template("estado.html", github_repo=github_repo)

@@ -17,41 +17,43 @@
 
 <div class="dash-grid">
 
-  <a href="/productos" class="dash-link">
-    <div class="pp-card dash-card dash-card--yellow">
-      <span class="dash-icon">🐥</span>
-      <div class="pp-card-title">Productos</div>
-      <div class="pp-card-subtitle">Catálogo, alta y edición de artículos</div>
-      <span class="btn-pp btn-pp-ghost btn-pp-sm">Ir al módulo →</span>
-    </div>
-  </a>
+  {% if session['user'].get('id_rol') in [1, 2] %}
+    <a href="/productos" class="dash-link">
+      <div class="pp-card dash-card dash-card--yellow">
+        <span class="dash-icon">🐥</span>
+        <div class="pp-card-title">Productos</div>
+        <div class="pp-card-subtitle">Catálogo, alta y edición de artículos</div>
+        <span class="btn-pp btn-pp-ghost btn-pp-sm">Ir al módulo →</span>
+      </div>
+    </a>
 
-  <a href="/ordenes" class="dash-link">
-    <div class="pp-card dash-card dash-card--ink">
-      <span class="dash-icon">📦</span>
-      <div class="pp-card-title">Órdenes</div>
-      <div class="pp-card-subtitle">Crear, revisar y gestionar pedidos</div>
-      <span class="btn-pp btn-pp-ghost btn-pp-sm">Ir al módulo →</span>
-    </div>
-  </a>
+    <a href="/ordenes" class="dash-link">
+      <div class="pp-card dash-card dash-card--ink">
+        <span class="dash-icon">📦</span>
+        <div class="pp-card-title">Órdenes</div>
+        <div class="pp-card-subtitle">Crear, revisar y gestionar pedidos</div>
+        <span class="btn-pp btn-pp-ghost btn-pp-sm">Ir al módulo →</span>
+      </div>
+    </a>
 
-  <a href="/clientes" class="dash-link">
-    <div class="pp-card dash-card dash-card--green">
-      <span class="dash-icon">👥</span>
-      <div class="pp-card-title">Clientes</div>
-      <div class="pp-card-subtitle">Administración completa de clientes</div>
-      <span class="btn-pp btn-pp-ghost btn-pp-sm">Ir al módulo →</span>
-    </div>
-  </a>
+    <a href="/clientes" class="dash-link">
+      <div class="pp-card dash-card dash-card--green">
+        <span class="dash-icon">👥</span>
+        <div class="pp-card-title">Clientes</div>
+        <div class="pp-card-subtitle">Administración completa de clientes</div>
+        <span class="btn-pp btn-pp-ghost btn-pp-sm">Ir al módulo →</span>
+      </div>
+    </a>
 
-  <a href="/personas" class="dash-link">
-    <div class="pp-card dash-card dash-card--blue">
-      <span class="dash-icon">🪪</span>
-      <div class="pp-card-title">Personas</div>
-      <div class="pp-card-subtitle">Registro base de personas del sistema</div>
-      <span class="btn-pp btn-pp-ghost btn-pp-sm">Ir al módulo →</span>
-    </div>
-  </a>
+    <a href="/personas" class="dash-link">
+      <div class="pp-card dash-card dash-card--blue">
+        <span class="dash-icon">🪪</span>
+        <div class="pp-card-title">Personas</div>
+        <div class="pp-card-subtitle">Registro base de personas del sistema</div>
+        <span class="btn-pp btn-pp-ghost btn-pp-sm">Ir al módulo →</span>
+      </div>
+    </a>
+  {% endif %}
 
   <a href="/consulta-pedido" class="dash-link">
     <div class="pp-card dash-card dash-card--orange">
@@ -62,23 +64,25 @@
     </div>
   </a>
 
-  <a href="/reportes/ventas" class="dash-link">
-    <div class="pp-card dash-card dash-card--blue">
-      <span class="dash-icon">📊</span>
-      <div class="pp-card-title">Reporte de ventas</div>
-      <div class="pp-card-subtitle">Resumen de ventas confirmadas por período</div>
-      <span class="btn-pp btn-pp-ghost btn-pp-sm">Ver reporte →</span>
-    </div>
-  </a>
+  {% if session['user'].get('id_rol') in [1, 2] %}
+    <a href="/reportes/ventas" class="dash-link">
+      <div class="pp-card dash-card dash-card--blue">
+        <span class="dash-icon">📊</span>
+        <div class="pp-card-title">Reporte de ventas</div>
+        <div class="pp-card-subtitle">Resumen de ventas confirmadas por período</div>
+        <span class="btn-pp btn-pp-ghost btn-pp-sm">Ver reporte →</span>
+      </div>
+    </a>
 
-  <a href="/reportes/inventario" class="dash-link">
-    <div class="pp-card dash-card dash-card--green">
-      <span class="dash-icon">📦</span>
-      <div class="pp-card-title">Inventario</div>
-      <div class="pp-card-subtitle">Existencias, ventas y valor del inventario</div>
-      <span class="btn-pp btn-pp-ghost btn-pp-sm">Ver reporte →</span>
-    </div>
-  </a>
+    <a href="/reportes/inventario" class="dash-link">
+      <div class="pp-card dash-card dash-card--green">
+        <span class="dash-icon">📦</span>
+        <div class="pp-card-title">Inventario</div>
+        <div class="pp-card-subtitle">Existencias, ventas y valor del inventario</div>
+        <span class="btn-pp btn-pp-ghost btn-pp-sm">Ver reporte →</span>
+      </div>
+    </a>
+  {% endif %}
 
 </div>
 
