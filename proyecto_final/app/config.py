@@ -56,4 +56,8 @@ class Config:
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
+    # pool_pre_ping descarta conexiones que Azure cerro al pausar la base, en vez
+    # de fallar con ellas; pool_recycle renueva las conexiones cada 30 minutos.
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True, "pool_recycle": 1800}
+
     TIPO_CAMBIO_USD = Decimal(_require_env("TIPO_CAMBIO_USD"))

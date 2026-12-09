@@ -16,6 +16,9 @@ on:
 jobs:
   rollback:
     runs-on: ubuntu-latest
+    concurrency:
+      group: despliegue-render
+      cancel-in-progress: false
     outputs:
       commit: ${{ steps.commit.outputs.sha }}
     steps:
@@ -46,32 +49,7 @@ jobs:
             echo "Mientras tanto, haga el rollback desde Render: servicio > Events > Rollback."
             exit 1
           fi
-
-          api="https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys"
-          response=$(curl -sS -X POST "$api" \
-            -H "Authorization: Bearer $RENDER_API_KEY" \
-            -H "Content-Type: application/json" \
-            -d "{\"commitId\": \"$COMMIT\", \"clearCache\": \"do_not_clear\"}")
-          deploy_id=$(echo "$response" | jq -r '.id // empty')
-          if [ -z "$deploy_id" ]; then
-            echo "::error::Render rechazo el despliegue: $response"
-            exit 1
-          fi
-          echo "Despliegue $deploy_id iniciado"
-
-          # Esperar hasta 20 minutos a que Render termine.
-          for i in $(seq 1 80); do
-            status=$(curl -sS "$api/$deploy_id" -H "Authorization: Bearer $RENDER_API_KEY" | jq -r '.status')
-            echo "Estado: $status"
-            case "$status" in
-              live) exit 0 ;;
-              build_failed|update_failed|canceled|deactivated)
-                echo "::error::El despliegue termino en estado $status"; exit 1 ;;
-            esac
-            sleep 15
-          done
-          echo "::error::Render no termino el despliegue a tiempo"
-          exit 1
+          bash .github/scripts/render_deploy.sh "$COMMIT"
 
   verificar:
     needs: rollback

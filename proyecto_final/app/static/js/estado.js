@@ -88,15 +88,35 @@
     }
   }
 
+  let inFlight = false;
+
   function scheduleRetry() {
     clearTimeout(retryTimer);
+    retryTimer = null;
     if (retries >= MAX_RETRIES) return false;
     retries += 1;
-    retryTimer = setTimeout(loadHealth, RETRY_MS);
+    retryTimer = setTimeout(() => { retryTimer = null; loadHealth(); }, RETRY_MS);
     return true;
   }
 
+  // La actualizacion periodica no se suma a una consulta o reintento en curso,
+  // para no saturar al servidor ni contar intentos de mas.
+  function periodicRefresh() {
+    if (inFlight || retryTimer) return;
+    loadHealth();
+  }
+
   async function loadHealth() {
+    if (inFlight) return;
+    inFlight = true;
+    try {
+      await loadHealthOnce();
+    } finally {
+      inFlight = false;
+    }
+  }
+
+  async function loadHealthOnce() {
     let data;
     try {
       data = await fetchJson('/health/detalle', 90000);
@@ -112,32 +132,42 @@
       const retrying = scheduleRetry();
       const suffix = retrying ? ` Reintentando (${retries}/${MAX_RETRIES})…` : '';
       if (appAlive) {
-        setBanner('warning', `La aplicación funciona; la base de datos está despertando.${suffix}`);
+        setBanner('warning', `La aplicación funciona; conectando con la base de datos.${suffix}`);
         setTile('tileApp', 'En línea', 'estado-ok', '');
-        setTile('tileDb', 'Despertando…', 'estado-warn',
-          'Azure pausa la base sin uso; tarda hasta 1 minuto');
+        setTile('tileDb', 'Conectando…', 'estado-warn',
+          'Puede tardar hasta 1 minuto');
       } else {
         setBanner(retrying ? 'warning' : 'error',
-          retrying ? `La aplicación está despertando.${suffix}` : 'La aplicación no responde');
-        setTile('tileApp', retrying ? 'Despertando…' : 'Sin respuesta',
+          retrying ? `Cargando la aplicación.${suffix}` : 'La aplicación no responde');
+        setTile('tileApp', retrying ? 'Cargando…' : 'Sin respuesta',
           retrying ? 'estado-warn' : 'estado-error', '');
       }
       $('estadoActualizado').textContent = `Último intento ${new Date().toLocaleTimeString('es-CR')}`;
       return;
     }
-    retries = 0;
-
     const dbOk = data.base_de_datos.status === 'ok';
     if (dbOk) {
+      retries = 0;
+      clearTimeout(retryTimer);
+      retryTimer = null;
       setBanner('ok', 'Todos los sistemas funcionan correctamente');
     } else {
-      setBanner('warning', 'La aplicación funciona, pero la base de datos no responde');
+      // La app responde pero la base no: lo normal es que Azure este despertando.
+      const retrying = scheduleRetry();
+      setBanner('warning', retrying
+        ? `La aplicación funciona; conectando con la base de datos. Reintentando (${retries}/${MAX_RETRIES})…`
+        : 'La aplicación funciona, pero la base de datos no responde');
     }
 
     setTile('tileApp', 'En línea', 'estado-ok',
       `Encendida hace ${formatUptime(data.activa_segundos)} · Python ${data.python}`);
-    setTile('tileDb', dbOk ? 'Conectada' : 'Sin conexión', dbOk ? 'estado-ok' : 'estado-error',
-      dbOk ? `Responde en ${data.base_de_datos.latency_ms} ms` : 'Revisar Render → Logs');
+    if (dbOk) {
+      setTile('tileDb', 'Conectada', 'estado-ok', `Responde en ${data.base_de_datos.latency_ms} ms`);
+    } else if (retryTimer) {
+      setTile('tileDb', 'Conectando…', 'estado-warn', 'Puede tardar hasta 1 minuto');
+    } else {
+      setTile('tileDb', 'Sin conexión', 'estado-error', 'Revisar Render → Logs');
+    }
     setTile('tileVersion', data.version, null, 'Commit publicado en Render');
 
     const stats = data.estadisticas;
@@ -249,5 +279,5 @@
     loadAll();
   });
   loadAll();
-  setInterval(loadHealth, REFRESH_MS);
+  setInterval(periodicRefresh, REFRESH_MS);
 })();

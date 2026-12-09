@@ -17,4 +17,7 @@ RUN pip install --no-cache-dir -r requirements.txt gunicorn
 COPY app/ ./app/
 COPY wsgi.py .
 
-CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${PORT:-8000} wsgi:app"]
+# 2 procesos con 4 hilos cada uno: una consulta lenta (por ejemplo, mientras
+# Azure SQL despierta) no bloquea al resto de peticiones. El timeout de 120 s
+# evita que gunicorn reinicie el proceso mientras la base se reanuda.
+CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${PORT:-8000} --workers ${WEB_CONCURRENCY:-2} --threads 4 --timeout 120 wsgi:app"]

@@ -17,6 +17,17 @@ Correr las pruebas en una computadora, desde la carpeta `proyecto_final`:
 python -m pytest -v
 ```
 
+### Publicacion continua en Render
+
+Cuando se sube un cambio a `main` y las pruebas pasan, el mismo flujo `Pruebas` le pide a Render
+publicar ese commit (por medio de su API) y despues corre la prueba de despliegue para confirmar
+que la version publicada es la nueva y que funciona. Si las pruebas fallan, no se publica nada.
+
+- No depende del Auto-Deploy de Render.
+- Usa los mismos secretos que el rollback (`RENDER_API_KEY` y `RENDER_SERVICE_ID`). Sin ellos,
+  el paso se salta con una advertencia y no falla.
+- Si Render no logra publicar, la version anterior sigue en linea y el flujo queda en rojo.
+
 ## 2. Registros de errores y monitoreo
 
 Archivo: `app/monitoring.py`
