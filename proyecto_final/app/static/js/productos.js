@@ -1,8 +1,8 @@
 /* ProPat — productos.js */
 
 let editingProductId = null;
-const canManageProducts = [1, 2].includes(window.ppUserRole);
-const isAdministrator = window.ppUserRole === 1;
+const canManageProducts = window.ppIsStaff;
+const isAdministrator = window.ppIsAdmin;
 
 /* ── Tabla ───────────────────────────────────────────────────── */
 async function loadProducts() {

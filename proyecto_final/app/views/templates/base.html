@@ -10,7 +10,7 @@
 
   {% block head %}{% endblock %}
 </head>
-<body data-user-role="{{ (session.get('user') or {}).get('id_rol', '') }}">
+<body data-user-role="{{ user_role or '' }}">
 
   <nav class="pp-nav">
     <div class="container">
@@ -22,7 +22,7 @@
         <li><a class="nav-link" href="/">Inicio</a></li>
         <li><a class="nav-link" href="/productos">Catálogo</a></li>
         <li><a class="nav-link" href="/consulta-pedido">Consultar pedido</a></li>
-        {% if session.get('user') and session['user'].get('id_rol') in [1, 2] %}
+        {% if is_staff_user %}
           <li><a class="nav-link" href="/principal">Panel</a></li>
           <li><a class="nav-link" href="/ordenes">Órdenes</a></li>
           <li><a class="nav-link" href="/clientes">Clientes</a></li>
@@ -52,7 +52,7 @@
       <div class="pp-footer-inner">
         <div class="pp-footer-brand">Pro<span>Pat</span> S.A.</div>
         <div class="pp-footer-copy">© 2026 ProPat S.A. — Distribuidora de patitos de hule 🐥</div>
-        {% if not session.get('user') or session['user'].get('id_rol') in [1, 2] %}
+        {% if not session.get('user') or is_staff_user %}
           <a class="pp-footer-copy" href="/estado">Estado del sistema</a>
         {% endif %}
       </div>

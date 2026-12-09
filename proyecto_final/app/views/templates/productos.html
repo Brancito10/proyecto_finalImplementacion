@@ -1,6 +1,5 @@
 {% extends "base.html" %}
-{% set current_user = session.get('user') or {} %}
-{% set can_manage_products = current_user.get('id_rol') in [1, 2] %}
+{% set can_manage_products = is_staff_user %}
 {% block title %}Productos | ProPat{% endblock %}
 
 {% block head %}

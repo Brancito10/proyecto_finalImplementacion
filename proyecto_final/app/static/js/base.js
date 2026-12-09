@@ -3,7 +3,10 @@
    Utilidades globales compartidas en todas las páginas
    ============================================================ */
 
-window.ppUserRole = Number(document.body.dataset.userRole) || null;
+// Rol por nombre ('Administrador', 'Empleado', 'Cliente'): los ids cambian entre bases.
+window.ppUserRole = document.body.dataset.userRole || null;
+window.ppIsAdmin = window.ppUserRole === 'Administrador';
+window.ppIsStaff = ['Administrador', 'Empleado'].includes(window.ppUserRole);
 
 window.ppPermissionMessage = function (status, message, fallback = '') {
   const detail = typeof message === 'string' ? message : '';

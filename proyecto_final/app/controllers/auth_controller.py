@@ -24,4 +24,7 @@ class AuthController:
             "username": user.username,
             "cedula_persona": user.cedula_persona,
             "id_rol": user.id_rol,
+            # El nombre del rol es lo que usa la autorizacion: los ids cambian
+            # entre bases de datos.
+            "rol": user.rol.nombre_rol if user.rol else None,
         }

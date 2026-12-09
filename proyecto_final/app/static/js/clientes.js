@@ -1,7 +1,7 @@
 /* ProPat — clientes.js */
 
 let editingClientId = null;
-const isAdministrator = window.ppUserRole === 1;
+const isAdministrator = window.ppIsAdmin;
 
 /* ── Tabla ───────────────────────────────────────────────────── */
 async function loadClients() {

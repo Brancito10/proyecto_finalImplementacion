@@ -27,14 +27,12 @@ from sqlalchemy import text
 from werkzeug.exceptions import HTTPException
 
 from app.database import db
+from app.roles import is_staff_role
 
 
 logger = logging.getLogger("propat")
 
 health_bp = Blueprint("health", __name__)
-
-# Roles que pueden ver peticiones y errores recientes (Administrador, Empleado).
-STAFF_ROLES = {1, 2}
 
 STARTED_AT = datetime.now(timezone.utc)
 _stats_lock = threading.Lock()
@@ -125,7 +123,7 @@ def health_detail():
         stats = dict(_stats)
 
     user = session.get("user") or {}
-    is_staff = user.get("id_rol") in STAFF_ROLES
+    is_staff = is_staff_role(user)
 
     body = {
         "status": "ok" if database["status"] == "ok" else "degradado",

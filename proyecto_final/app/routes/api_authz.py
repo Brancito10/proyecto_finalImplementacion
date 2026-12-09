@@ -9,13 +9,15 @@ from functools import wraps
 from flask import session
 
 from app.controllers.client_controller import ClientController
+from app.roles import (  # noqa: F401 - se reexportan para los modulos de rutas
+    ROLE_ADMIN,
+    ROLE_CLIENTE,
+    ROLE_EMPLEADO,
+    STAFF_ROLES,
+    is_staff_role,
+    session_role,
+)
 from app.views.user_view import error_response
-
-
-# Role ids are kept in one place so every route module enforces the same policy.
-ROLE_ADMIN = 1
-ROLE_EMPLEADO = 2
-ROLE_CLIENTE = 3
 
 
 def login_required(fn):
@@ -39,7 +41,7 @@ def roles_required(*allowed_roles):
             user = session.get("user")
             if user is None:
                 return error_response("sesion no verificada", 401)
-            if user.get("id_rol") not in allowed_roles:
+            if session_role(user) not in allowed_roles:
                 return error_response("forbidden", 403)
             return fn(*args, **kwargs)
 
@@ -60,14 +62,14 @@ def current_session_user() -> dict:
 def is_staff(user: dict) -> bool:
     """Staff users keep broad operational access to backoffice resources."""
 
-    return user.get("id_rol") in {ROLE_ADMIN, ROLE_EMPLEADO}
+    return is_staff_role(user)
 
 
 def get_current_client():
     """Resolve the customer record tied to the logged-in client session."""
 
     user = current_session_user()
-    if user.get("id_rol") != ROLE_CLIENTE:
+    if session_role(user) != ROLE_CLIENTE:
         return None
     client = ClientController.get_client_by_cedula(user.get("cedula_persona") or "")
     if client is None:

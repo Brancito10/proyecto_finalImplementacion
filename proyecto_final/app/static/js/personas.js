@@ -1,7 +1,7 @@
 /* ProPat — personas.js */
 
 let editingCedula = null;
-const isAdministrator = window.ppUserRole === 1;
+const isAdministrator = window.ppIsAdmin;
 
 /* ── Tabla ───────────────────────────────────────────────────── */
 async function loadPersonas() {

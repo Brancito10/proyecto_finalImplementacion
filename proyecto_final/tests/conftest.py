@@ -62,9 +62,11 @@ def app(tmp_path: Path):
 
         db.session.add_all(
             [
-                Role(id_rol=1, nombre_rol="Administrador"),
-                Role(id_rol=2, nombre_rol="Empleado"),
-                Role(id_rol=3, nombre_rol="Cliente"),
+                # Ids distintos de 1/2/3 a proposito: en Azure los IDENTITY pueden
+                # quedar con otros valores y la autorizacion debe usar el nombre.
+                Role(id_rol=11, nombre_rol="Administrador"),
+                Role(id_rol=12, nombre_rol="Empleado"),
+                Role(id_rol=13, nombre_rol="Cliente"),
                 Provincia(id_provincia=1, nombre="San Jose"),
                 Canton(id_canton=101, id_provincia=1, nombre="Central"),
                 Distrito(id_distrito=10101, id_canton=101, nombre="Catedral"),
@@ -80,7 +82,7 @@ def app(tmp_path: Path):
                     cedula_persona="101010101",
                     username="admin",
                     password_hash=generate_password_hash("admin123"),
-                    id_rol=1,
+                    id_rol=11,
                     activo=True,
                 ),
             ]

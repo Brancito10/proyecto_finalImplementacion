@@ -8,7 +8,8 @@ from app.controllers.client_controller import ClientController
 from app.controllers.user_controller import UserController
 from app.database import db
 from app.models.user import Persona
-from app.routes.api_authz import ROLE_CLIENTE, login_required
+from app.roles import ROLE_CLIENTE, role_id_by_name
+from app.routes.api_authz import login_required
 from app.routes.api_helpers import to_bool
 from app.views.user_view import created_user_response, error_response
 
@@ -92,7 +93,7 @@ def register_auth_routes(bp):
                 cedula_persona=cedula_persona,
                 username=username,
                 password_hash=password,
-                id_rol=ROLE_CLIENTE,
+                id_rol=role_id_by_name(ROLE_CLIENTE),
                 activo=to_bool(activo),
             )
             if ClientController.get_client_by_cedula(cedula_persona) is None:
@@ -104,7 +105,7 @@ def register_auth_routes(bp):
                     client = ClientController.get_client_by_cedula(cedula_persona)
                     if client is not None:
                         ClientController.update_client(client, direccion=direccion)
-        except ValueError as exc:
+        except (ValueError, LookupError) as exc:
             db.session.rollback()
             return error_response(str(exc), 400)
         except IntegrityError:
