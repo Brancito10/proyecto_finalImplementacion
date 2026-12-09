@@ -6,6 +6,7 @@ inicializa la base de datos y registra los blueprints del frontend y del API.
 
 from flask import Flask
 
+from app.admin_bootstrap import ensure_admin_from_env
 from app.config import Config
 from app.database import db
 from app.db_bootstrap import bootstrap_database
@@ -33,6 +34,7 @@ def create_app() -> Flask:
         )
 
     db.init_app(app)
+    ensure_admin_from_env(app)
     init_monitoring(app)
     app.register_blueprint(api_v1_bp)
     app.register_blueprint(frontend_bp)
