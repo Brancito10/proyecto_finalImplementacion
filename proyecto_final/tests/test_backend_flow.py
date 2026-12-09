@@ -718,3 +718,43 @@ def test_cancel_pending_payment(client, monkeypatch):
     cancel_response = client.post(f"/api/v1/pagos/{payment_id}/cancelar")
     assert cancel_response.status_code == 200
     assert cancel_response.get_json()["estado"] == "Cancelado"
+
+
+def test_admin_access_does_not_depend_on_role_ids(client):
+    # conftest usa ids 11/12/13: si el codigo comparara contra 1/2/3 esto daria 403.
+    _login_admin(client)
+
+    assert client.get("/api/v1/personas").status_code == 200
+    assert client.get("/api/v1/clientes").status_code == 200
+    assert client.get("/api/v1/ordenes").status_code == 200
+
+    page = client.get("/personas")
+    assert page.status_code == 200
+    html = page.get_data(as_text=True)
+    assert 'data-user-role="Administrador"' in html
+    assert 'href="/ordenes"' in html
+
+
+def test_session_without_role_name_is_resolved_from_database(client):
+    # Sesiones creadas antes del cambio solo guardan id_rol.
+    with client.session_transaction() as sess:
+        sess["user"] = {
+            "id_usuario": 1,
+            "username": "admin",
+            "cedula_persona": "101010101",
+            "id_rol": 11,
+        }
+
+    assert client.get("/api/v1/personas").status_code == 200
+
+
+def test_client_role_sees_no_staff_menu(client):
+    _register_client_user(client)
+    _login_client(client)
+
+    assert client.get("/api/v1/personas").status_code == 403
+    assert client.get("/personas").status_code == 403
+
+    html = client.get("/").get_data(as_text=True)
+    assert 'data-user-role="Cliente"' in html
+    assert 'href="/ordenes"' not in html

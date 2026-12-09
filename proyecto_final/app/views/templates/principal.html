@@ -17,7 +17,7 @@
 
 <div class="dash-grid">
 
-  {% if session['user'].get('id_rol') in [1, 2] %}
+  {% if is_staff_user %}
     <a href="/productos" class="dash-link">
       <div class="pp-card dash-card dash-card--yellow">
         <span class="dash-icon">🐥</span>
@@ -64,7 +64,7 @@
     </div>
   </a>
 
-  {% if session['user'].get('id_rol') in [1, 2] %}
+  {% if is_staff_user %}
     <a href="/reportes/ventas" class="dash-link">
       <div class="pp-card dash-card dash-card--blue">
         <span class="dash-icon">📊</span>

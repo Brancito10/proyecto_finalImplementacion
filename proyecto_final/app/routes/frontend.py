@@ -4,18 +4,25 @@ import os
 
 from flask import Blueprint, redirect, render_template, session, url_for
 
-from app.routes.api_authz import ROLE_ADMIN, ROLE_EMPLEADO
+from app.roles import is_staff_role, session_role
 
 
 frontend_bp = Blueprint("frontend", __name__)
-STAFF_ROLE_IDS = {ROLE_ADMIN, ROLE_EMPLEADO}
+
+
+@frontend_bp.app_context_processor
+def inject_user_role():
+    """Expone el rol (por nombre) a todas las plantillas."""
+
+    user = session.get("user")
+    return {"user_role": session_role(user), "is_staff_user": is_staff_role(user)}
 
 
 def _render_staff_page(template_name, **context):
     user = session.get("user")
     if user is None:
         return redirect(url_for("frontend.login_page"))
-    if user.get("id_rol") not in STAFF_ROLE_IDS:
+    if not is_staff_role(user):
         return render_template("acceso_denegado.html"), 403
     return render_template(template_name, **context)
 
@@ -123,7 +130,7 @@ def status_page():
     """Muestra el estado del sistema: app, base de datos, pruebas y versiones."""
 
     user = session.get("user")
-    if user is not None and user.get("id_rol") not in STAFF_ROLE_IDS:
+    if user is not None and not is_staff_role(user):
         return render_template("acceso_denegado.html"), 403
     github_repo = os.getenv("GITHUB_REPO", "Brancito10/proyecto_finalImplementacion")
     return render_template("estado.html", github_repo=github_repo)

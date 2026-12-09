@@ -1,5 +1,5 @@
 /* ProPat — ordenes.js */
-const canManageOrders = [1, 2].includes(window.ppUserRole);
+const canManageOrders = window.ppIsStaff;
 
 /* ── Toggle formulario nueva orden ──────────────────────────── */
 document.getElementById('btnToggleForm').addEventListener('click', () => {
