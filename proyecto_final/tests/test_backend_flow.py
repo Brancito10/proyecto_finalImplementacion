@@ -758,3 +758,49 @@ def test_client_role_sees_no_staff_menu(client):
     html = client.get("/").get_data(as_text=True)
     assert 'data-user-role="Cliente"' in html
     assert 'href="/ordenes"' not in html
+
+
+def test_admin_reset_from_env_restores_existing_admin(app, client, monkeypatch):
+    from app.admin_bootstrap import ensure_admin_from_env
+
+    # Distinto uso de mayusculas: debe encontrar al usuario "admin" existente.
+    monkeypatch.setenv("ADMIN_RESET_USERNAME", "Admin")
+    monkeypatch.setenv("ADMIN_RESET_PASSWORD", "NuevaClave456")
+    ensure_admin_from_env(app)
+
+    response = client.post(
+        "/api/v1/auth/verificar",
+        json={"username": "admin", "password": "NuevaClave456"},
+    )
+    assert response.status_code == 200
+    assert client.get("/api/v1/personas").status_code == 200
+
+
+def test_admin_reset_from_env_creates_new_admin(app, client, monkeypatch):
+    from app.admin_bootstrap import ensure_admin_from_env
+
+    monkeypatch.setenv("ADMIN_RESET_USERNAME", "superadmin")
+    monkeypatch.setenv("ADMIN_RESET_PASSWORD", "OtraClave789")
+    ensure_admin_from_env(app)
+
+    response = client.post(
+        "/api/v1/auth/verificar",
+        json={"username": "superadmin", "password": "OtraClave789"},
+    )
+    assert response.status_code == 200
+    assert response.get_json()["user"]["nombre_rol"] == "Administrador"
+    assert client.get("/api/v1/personas").status_code == 200
+
+
+def test_admin_reset_without_env_does_nothing(app, client, monkeypatch):
+    from app.admin_bootstrap import ensure_admin_from_env
+
+    monkeypatch.delenv("ADMIN_RESET_USERNAME", raising=False)
+    monkeypatch.delenv("ADMIN_RESET_PASSWORD", raising=False)
+    ensure_admin_from_env(app)
+
+    response = client.post(
+        "/api/v1/auth/verificar",
+        json={"username": "admin", "password": "admin123"},
+    )
+    assert response.status_code == 200
